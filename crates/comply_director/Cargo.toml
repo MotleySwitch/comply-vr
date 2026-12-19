@@ -1,0 +1,16 @@
+[package]
+name = "comply_director"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+web = []
+
+[dependencies]
+bevy = { workspace = true, default-features = false, features = ["bevy_state"] }
+comply_dsp.workspace = true
+comply_media.workspace = true
+comply_safety.workspace = true
+comply_xr.workspace = true
+tracing.workspace = true

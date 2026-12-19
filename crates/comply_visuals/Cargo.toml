@@ -1,0 +1,64 @@
+[package]
+name = "comply_visuals"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+web = []
+
+[dependencies]
+bevy = { workspace = true, default-features = false, features = [
+    "bevy_asset",
+    "bevy_camera",
+    "bevy_core_pipeline",
+    "bevy_light",
+    "bevy_mesh",
+    "bevy_pbr",
+    "bevy_render",
+    "bevy_state",
+    "bevy_text",
+    "bevy_ui",
+    "bevy_ui_render",
+    "bevy_window",
+    "default_font",
+] }
+comply_director.workspace = true
+comply_dsp.workspace = true
+comply_media.workspace = true
+comply_safety.workspace = true
+comply_xr.workspace = true
+tracing.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+directories.workspace = true
+rfd.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+web-sys = { workspace = true, features = [
+    "Blob",
+    "Clipboard",
+    "DataTransfer",
+    "Document",
+    "DragEvent",
+    "Element",
+    "Event",
+    "EventTarget",
+    "File",
+    "FileList",
+    "HtmlElement",
+    "HtmlInputElement",
+    "HtmlVideoElement",
+    "Navigator",
+    "Url",
+    "Window",
+] }
+wgpu = { version = "29", default-features = false, features = ["web"] }
+
+[dev-dependencies]
+futures-lite = "2"
+tempfile.workspace = true
+wgpu = "29"

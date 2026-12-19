@@ -1,0 +1,55 @@
+[package]
+name = "comply_app"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "comply-vr"
+path = "src/main.rs"
+
+[features]
+default = ["desktop", "audio-symphonia", "video-windows-mf"]
+desktop = ["comply_xr/desktop"]
+openxr = ["comply_xr/openxr"]
+audio-symphonia = ["comply_media/audio-symphonia"]
+video-ffmpeg = ["comply_media/video-ffmpeg"]
+video-windows-mf = ["comply_media/video-windows-mf"]
+web = [
+    "desktop",
+    "bevy/web",
+    "bevy/webgl2",
+    "comply_safety/web",
+    "comply_xr/web",
+    "comply_media/web",
+    "comply_dsp/web",
+    "comply_director/web",
+    "comply_haptics/web",
+    "comply_visuals/web",
+]
+web-webgpu = ["web", "bevy/webgpu"]
+
+[dependencies]
+bevy.workspace = true
+tracing.workspace = true
+
+comply_xr.workspace = true
+comply_safety.workspace = true
+comply_media.workspace = true
+comply_dsp.workspace = true
+comply_director.workspace = true
+comply_visuals.workspace = true
+comply_haptics.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+clap.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+getrandom.workspace = true
+wasm-bindgen.workspace = true
+web-sys = { workspace = true, features = ["Window", "Location", "Document"] }
+
+[dev-dependencies]
+futures-lite = "2"
+ringbuf.workspace = true
+wgpu = "29"

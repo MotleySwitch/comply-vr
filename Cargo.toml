@@ -1,0 +1,71 @@
+[workspace]
+resolver = "3"
+members = [
+    "crates/comply_app",
+    "crates/comply_xr",
+    "crates/comply_safety",
+    "crates/comply_media",
+    "crates/comply_dsp",
+    "crates/comply_director",
+    "crates/comply_visuals",
+    "crates/comply_haptics",
+]
+default-members = ["crates/comply_app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[workspace.dependencies]
+# Core engine & XR stack (pinned together for compatibility)
+bevy = "0.19"
+bevy_mod_xr = "0.6"
+bevy_mod_openxr = "0.6"
+openxr = "0.21"
+
+# Media & audio decoding / DSP
+cpal = "0.17"
+ffmpeg-next = "9"
+fundsp = { version = "0.20", default-features = false, features = ["std"] }
+realfft = "3"
+ringbuf = "0.4"
+symphonia = { version = "0.5", features = ["mp3", "flac", "ogg", "vorbis", "wav", "pcm", "isomp4", "aac", "alac"] }
+
+# CLI, config, dialogs & logging
+clap = { version = "4", features = ["derive"] }
+directories = "6"
+getrandom = { version = "0.4", features = ["wasm_js"] }
+js-sys = "0.3"
+rfd = "0.17"
+serde = { version = "1", features = ["derive"] }
+tempfile = "3"
+toml = "1"
+tracing = "0.1"
+wasm-bindgen = "0.2"
+wasm-bindgen-futures = "0.4"
+web-sys = "0.3"
+web-time = "1.1"
+windows = { version = "0.62", default-features = false }
+
+# Workspace crates
+comply_xr = { path = "crates/comply_xr", default-features = false }
+comply_safety = { path = "crates/comply_safety" }
+comply_media = { path = "crates/comply_media", default-features = false }
+comply_dsp = { path = "crates/comply_dsp" }
+comply_director = { path = "crates/comply_director" }
+comply_visuals = { path = "crates/comply_visuals" }
+comply_haptics = { path = "crates/comply_haptics" }
+
+# Optimize dependencies in dev builds so Bevy runs at 60+ FPS during development
+[profile.dev]
+opt-level = 1
+
+[profile.dev.package."*"]
+opt-level = 3
+
+[profile.wasm-release]
+inherits = "release"
+opt-level = "z"
+lto = true
+codegen-units = 1

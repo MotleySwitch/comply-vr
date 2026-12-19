@@ -1,0 +1,19 @@
+[package]
+name = "comply_xr"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["desktop"]
+desktop = []
+openxr = ["dep:bevy_mod_xr", "dep:bevy_mod_openxr", "dep:openxr", "bevy/bevy_render"]
+web = ["desktop"]
+
+[dependencies]
+bevy = { workspace = true, default-features = false, features = ["bevy_camera"] }
+comply_safety.workspace = true
+bevy_mod_xr = { workspace = true, optional = true }
+bevy_mod_openxr = { workspace = true, optional = true }
+openxr = { workspace = true, optional = true }
+tracing.workspace = true

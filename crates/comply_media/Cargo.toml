@@ -1,0 +1,80 @@
+[package]
+name = "comply_media"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[features]
+default = ["audio-symphonia", "video-windows-mf"]
+audio-symphonia = ["dep:symphonia"]
+video-ffmpeg = ["dep:ffmpeg-next"]
+video-windows-mf = ["dep:windows"]
+web = []
+
+[dependencies]
+bevy = { workspace = true, default-features = false }
+comply_safety.workspace = true
+ffmpeg-next = { workspace = true, optional = true }
+ringbuf.workspace = true
+serde.workspace = true
+symphonia = { workspace = true, optional = true }
+toml.workspace = true
+tracing.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+cpal.workspace = true
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+js-sys.workspace = true
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+web-time.workspace = true
+web-sys = { workspace = true, features = [
+    "AnalyserNode",
+    "AudioBuffer",
+    "AudioContext",
+    "AudioContextOptions",
+    "AudioContextState",
+    "AudioDestinationNode",
+    "AudioNode",
+    "AudioParam",
+    "AudioProcessingEvent",
+    "AudioWorklet",
+    "AudioWorkletNode",
+    "AudioWorkletNodeOptions",
+    "BaseAudioContext",
+    "BiquadFilterNode",
+    "BiquadFilterType",
+    "Blob",
+    "BlobPropertyBag",
+    "CanvasRenderingContext2d",
+    "Document",
+    "Element",
+    "Event",
+    "EventTarget",
+    "GainNode",
+    "HtmlCanvasElement",
+    "HtmlElement",
+    "HtmlMediaElement",
+    "HtmlVideoElement",
+    "ImageData",
+    "MediaElementAudioSourceNode",
+    "MediaError",
+    "MessagePort",
+    "ScriptProcessorNode",
+    "Url",
+    "VisibilityState",
+    "Window",
+] }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+windows = { workspace = true, optional = true, features = [
+    "Win32_Foundation",
+    "Win32_Media_MediaFoundation",
+    "Win32_System_Com",
+    "Win32_System_Com_StructuredStorage",
+    "Win32_System_Variant",
+] }
+
+[dev-dependencies]
+tempfile.workspace = true
