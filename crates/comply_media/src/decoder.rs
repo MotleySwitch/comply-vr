@@ -1,7 +1,7 @@
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::mpsc;
+use std::sync::{Arc, Mutex};
 #[cfg(not(target_arch = "wasm32"))]
 use std::thread::{self, JoinHandle};
 #[cfg(all(not(target_arch = "wasm32"), feature = "audio-symphonia"))]
@@ -18,14 +18,15 @@ use tracing::{error, info, warn};
 use crate::audio_output::AudioCallbackControl;
 #[cfg(all(not(target_arch = "wasm32"), feature = "audio-symphonia"))]
 use crate::audio_output::PLAY_FADE_IN_MS;
-use crate::clock::{INTERNAL_CHANNELS, INTERNAL_SAMPLE_RATE, MediaClock};
 #[cfg(all(not(target_arch = "wasm32"), feature = "audio-symphonia"))]
 use crate::clock::PlaybackState;
+use crate::clock::{INTERNAL_CHANNELS, INTERNAL_SAMPLE_RATE, MediaClock};
 #[cfg(all(not(target_arch = "wasm32"), feature = "audio-symphonia"))]
 use crate::resampler::StereoResampler;
 
 /// Capacity of the decoder -> audio callback PCM ring buffer (2 seconds of 48 kHz stereo f32).
-pub const PCM_RING_CAPACITY_SAMPLES: usize = (INTERNAL_SAMPLE_RATE as usize) * INTERNAL_CHANNELS * 2;
+pub const PCM_RING_CAPACITY_SAMPLES: usize =
+    (INTERNAL_SAMPLE_RATE as usize) * INTERNAL_CHANNELS * 2;
 
 /// Commands dispatched from Bevy systems to the background audio decoder thread.
 #[derive(Debug, Clone)]
@@ -99,7 +100,9 @@ impl AudioDecoderWorker {
         #[cfg(target_arch = "wasm32")]
         {
             match cmd {
-                DecoderCommand::Load { generation, .. } if generation == self.clock.generation() => {
+                DecoderCommand::Load { generation, .. }
+                    if generation == self.clock.generation() =>
+                {
                     self.clock.set_state(crate::clock::PlaybackState::Error);
                     if let Ok(mut g) = self.last_error.lock() {
                         *g = Some(
@@ -175,7 +178,12 @@ fn open_symphonia_track(
             },
             &MetadataOptions::default(),
         )
-        .map_err(|err| format!("Unsupported or invalid audio container '{}': {err}", path.display()))?;
+        .map_err(|err| {
+            format!(
+                "Unsupported or invalid audio container '{}': {err}",
+                path.display()
+            )
+        })?;
 
     let format = probed.format;
     let track = format
@@ -198,7 +206,12 @@ fn open_symphonia_track(
 
     let decoder = symphonia::default::get_codecs()
         .make(&codec_params, &DecoderOptions::default())
-        .map_err(|err| format!("Failed to initialize audio codec for '{}': {err}", path.display()))?;
+        .map_err(|err| {
+            format!(
+                "Failed to initialize audio codec for '{}': {err}",
+                path.display()
+            )
+        })?;
 
     let active = ActiveSymphoniaTrack {
         format,
@@ -409,9 +422,10 @@ fn decoder_thread_loop(
                     track.resampler.reconfigure(spec.rate, INTERNAL_SAMPLE_RATE);
                 }
 
-                let need_new_buf = track.sample_buf.as_ref().is_none_or(|b| {
-                    b.capacity() < decoded.capacity() * channels
-                });
+                let need_new_buf = track
+                    .sample_buf
+                    .as_ref()
+                    .is_none_or(|b| b.capacity() < decoded.capacity() * channels);
                 if need_new_buf {
                     track.sample_buf = Some(symphonia::core::audio::SampleBuffer::<f32>::new(
                         decoded.capacity() as u64,
@@ -586,7 +600,10 @@ mod tests {
             "expected final clock ~0.5s, got {}",
             clock.position_secs()
         );
-        assert!(tap_cons.occupied_len() > 0, "expected mirrored PCM in dsp_tap");
+        assert!(
+            tap_cons.occupied_len() > 0,
+            "expected mirrored PCM in dsp_tap"
+        );
         let mut tap_sample = [0.0_f32; 2];
         assert_eq!(tap_cons.pop_slice(&mut tap_sample), 2);
     }

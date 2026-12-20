@@ -181,11 +181,19 @@ impl BreathEnvelopeProcessor {
         self.fast_env += (rms - self.fast_env) * fast_alpha;
 
         // Track slow ambient floor (`tau = 14.0s`) and peak envelope (`attack = 0.5s`, `decay = 16.0s`).
-        let floor_tau = if self.fast_env < self.slow_floor { 2.5 } else { 14.0 };
+        let floor_tau = if self.fast_env < self.slow_floor {
+            2.5
+        } else {
+            14.0
+        };
         let floor_alpha = 1.0 - (-dt / floor_tau).exp();
         self.slow_floor += (self.fast_env - self.slow_floor) * floor_alpha;
 
-        let peak_tau = if self.fast_env > self.rolling_peak { 0.35 } else { 16.0 };
+        let peak_tau = if self.fast_env > self.rolling_peak {
+            0.35
+        } else {
+            16.0
+        };
         let peak_alpha = 1.0 - (-dt / peak_tau).exp();
         self.rolling_peak += (self.fast_env - self.rolling_peak) * peak_alpha;
 
@@ -253,7 +261,11 @@ impl BreathEnvelopeProcessor {
         } else {
             0.0
         };
-        let conf_tau = if target_conf > self.confidence { 1.4 } else { 0.8 };
+        let conf_tau = if target_conf > self.confidence {
+            1.4
+        } else {
+            0.8
+        };
         let conf_alpha = 1.0 - (-dt / conf_tau).exp();
         self.confidence += (target_conf - self.confidence) * conf_alpha;
 
@@ -390,7 +402,6 @@ impl MicBreathRuntime {
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-
             let stop_flag = Arc::new(AtomicBool::new(false));
             let stop_condvar = Arc::new((Mutex::new(false), Condvar::new()));
             let shared = Arc::clone(&self.shared_telemetry);
@@ -459,10 +470,7 @@ impl MicBreathRuntime {
     }
 
     pub fn latest_telemetry(&self) -> MicBreathTelemetry {
-        self.shared_telemetry
-            .lock()
-            .map(|g| *g)
-            .unwrap_or_default()
+        self.shared_telemetry.lock().map(|g| *g).unwrap_or_default()
     }
 }
 
@@ -721,11 +729,19 @@ registerProcessor("comply-mic-rms-worklet", ComplyMicRmsProcessor);
             let Ok(silent_gain) = ctx.create_gain() else {
                 stop_all_stream_tracks(&stream);
                 let _ = ctx.close();
-                set_error_if_current(epoch, &epoch_atom, &shared, "Failed creating silent GainNode");
+                set_error_if_current(
+                    epoch,
+                    &epoch_atom,
+                    &shared,
+                    "Failed creating silent GainNode",
+                );
                 return;
             };
             silent_gain.gain().set_value(0.0);
-            if silent_gain.connect_with_audio_node(&ctx.destination()).is_err() {
+            if silent_gain
+                .connect_with_audio_node(&ctx.destination())
+                .is_err()
+            {
                 stop_all_stream_tracks(&stream);
                 let _ = ctx.close();
                 set_error_if_current(
@@ -782,7 +798,8 @@ registerProcessor("comply-mic-rms-worklet", ComplyMicRmsProcessor);
                         if let Ok(mut out) = shared_c.try_lock() {
                             *out = snap;
                         }
-                    }) as Box<dyn FnMut(web_sys::MessageEvent)>);
+                    })
+                        as Box<dyn FnMut(web_sys::MessageEvent)>);
                     port.set_onmessage(Some(onmessage.as_ref().unchecked_ref()));
                     worklet_handle = Some(WebMicProcessor::Worklet {
                         node,
@@ -858,7 +875,8 @@ registerProcessor("comply-mic-rms-worklet", ComplyMicRmsProcessor);
                                     *out = snap;
                                 }
                             }
-                        }) as Box<dyn FnMut(web_sys::AudioProcessingEvent)>);
+                        })
+                            as Box<dyn FnMut(web_sys::AudioProcessingEvent)>);
                     script_node.set_onaudioprocess(Some(onaudioprocess.as_ref().unchecked_ref()));
                     WebMicProcessor::Script {
                         node: script_node,

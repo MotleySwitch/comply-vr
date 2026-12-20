@@ -29,7 +29,10 @@ use bevy_mod_xr::session::{
 };
 use bevy_mod_xr::spaces::{XrSpaceLocationFlags, XrSpaceSyncSet};
 use comply_safety::{ComplySet, EmergencyEjectEvent, SafewordInputState};
-use openxr::{Action, ActionSet, Duration as XrDuration, Haptic, HapticVibration, Path, Posef, ReferenceSpaceType, Vector2f};
+use openxr::{
+    Action, ActionSet, Duration as XrDuration, Haptic, HapticVibration, Path, Posef,
+    ReferenceSpaceType, Vector2f,
+};
 use tracing::{error, info, warn};
 
 use crate::haptics_bridge::{XrHapticCommand, XrHapticOutputQueue};
@@ -378,7 +381,8 @@ fn create_openxr_actions(mut commands: Commands, instance: Res<OxrInstance>) {
             return;
         }
     };
-    let haptic = match action_set.create_action::<Haptic>("haptic", "Haptic Feedback", &subactions) {
+    let haptic = match action_set.create_action::<Haptic>("haptic", "Haptic Feedback", &subactions)
+    {
         Ok(action) => action,
         Err(err) => {
             error!(target: "comply::xr", error = %err, "Failed to create haptic action");
@@ -824,20 +828,22 @@ fn flush_openxr_haptics(
 
 #[cfg(test)]
 mod tests {
+    use crate::input::{ControllerSnapshot, XrInputSnapshot};
     use bevy::app::App;
     use bevy::time::{TimePlugin, TimeUpdateStrategy};
     use comply_safety::{
-        ComplySafetyPlugin, ProfilePath, SafewordInputState, SafetyConfig, SafetyWatchdogState,
+        ComplySafetyPlugin, ProfilePath, SafetyConfig, SafetyWatchdogState, SafewordInputState,
         SafewordTriggerReason,
     };
-    use crate::input::{ControllerSnapshot, XrInputSnapshot};
     use std::time::Duration;
 
     /// Minimal app with only the safety watchdog plugin, driving time manually.
     fn vr_safeword_test_app() -> App {
         let mut app = App::new();
         app.insert_resource(ProfilePath(None))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(200)))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                200,
+            )))
             .add_plugins((TimePlugin, ComplySafetyPlugin));
         app
     }
@@ -875,7 +881,10 @@ mod tests {
             "first tap must not eject"
         );
         assert!(
-            app.world().resource::<SafetyWatchdogState>().time_since_last_tap.is_some(),
+            app.world()
+                .resource::<SafetyWatchdogState>()
+                .time_since_last_tap
+                .is_some(),
             "first tap must arm the double-tap window"
         );
 
@@ -895,7 +904,9 @@ mod tests {
             "VR controller menu double-tap must trigger emergency eject"
         );
         assert_eq!(
-            app.world().resource::<SafetyWatchdogState>().last_trigger_reason,
+            app.world()
+                .resource::<SafetyWatchdogState>()
+                .last_trigger_reason,
             Some(SafewordTriggerReason::DoubleTapEscape),
             "double-tap from controller menu must be recorded as DoubleTapEscape"
         );
@@ -988,7 +999,9 @@ mod tests {
             app.update();
         }
         assert_eq!(
-            app.world().resource::<SafetyWatchdogState>().time_since_last_tap,
+            app.world()
+                .resource::<SafetyWatchdogState>()
+                .time_since_last_tap,
             None,
             "double-tap window must have expired"
         );
@@ -1081,7 +1094,9 @@ mod tests {
 
         // Simulate headset removal -> OpenXR sends SessionState::STOPPING (stale should_render=true).
         app.insert_resource(XrState::Stopping);
-        app.world_mut().resource_mut::<XrInputSnapshot>().head_tracked = true;
+        app.world_mut()
+            .resource_mut::<XrInputSnapshot>()
+            .head_tracked = true;
         app.world_mut()
             .resource_mut::<XrInputSnapshot>()
             .session_running = true;
@@ -1161,7 +1176,9 @@ mod tests {
         let left = app.world_mut().spawn(RigHand(HandSide::Left)).id();
         let right = app.world_mut().spawn(RigHand(HandSide::Right)).id();
 
-        app.world_mut().resource_mut::<XrMirrorRuntimeState>().should_render = true;
+        app.world_mut()
+            .resource_mut::<XrMirrorRuntimeState>()
+            .should_render = true;
         {
             let mut snap = app.world_mut().resource_mut::<XrInputSnapshot>();
             snap.session_running = true;

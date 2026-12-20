@@ -225,7 +225,12 @@ pub fn sync_desktop_stereo_eye_rig(
     comfort: Option<Res<ComfortConfig>>,
     mut mono_cams: Query<&mut Camera, (With<DesktopMonoCamera>, Without<DesktopStereoEye>)>,
     mut stereo_eyes: Query<
-        (&DesktopStereoEye, &mut Camera, &mut Transform, &mut Projection),
+        (
+            &DesktopStereoEye,
+            &mut Camera,
+            &mut Transform,
+            &mut Projection,
+        ),
         Without<DesktopMonoCamera>,
     >,
 ) {
@@ -324,25 +329,62 @@ fn update_desktop_simulator(
 
     // 3. Virtual controller buttons (Q/E triggers, 1/2 grips, M menu, J/L elastic hand pull).
     let dt = time.delta_secs().clamp(0.0, 0.1);
-    let left_trigger = if keys.pressed(KeyCode::KeyQ) { 1.0 } else { 0.0 };
-    let right_trigger = if keys.pressed(KeyCode::KeyE) { 1.0 } else { 0.0 };
-    let left_grip = if keys.pressed(KeyCode::Digit1) { 1.0 } else { 0.0 };
-    let right_grip = if keys.pressed(KeyCode::Digit2) { 1.0 } else { 0.0 };
+    let left_trigger = if keys.pressed(KeyCode::KeyQ) {
+        1.0
+    } else {
+        0.0
+    };
+    let right_trigger = if keys.pressed(KeyCode::KeyE) {
+        1.0
+    } else {
+        0.0
+    };
+    let left_grip = if keys.pressed(KeyCode::Digit1) {
+        1.0
+    } else {
+        0.0
+    };
+    let right_grip = if keys.pressed(KeyCode::Digit2) {
+        1.0
+    } else {
+        0.0
+    };
     let menu_held = keys.pressed(KeyCode::KeyM);
 
-    let left_pull_target = if keys.pressed(KeyCode::KeyJ) { 1.0 } else { 0.0 };
-    let right_pull_target = if keys.pressed(KeyCode::KeyL) { 1.0 } else { 0.0 };
-    let pull_rate = if left_pull_target > rig_state.left_hand_pull { 2.4 } else { 4.2 };
-    rig_state.left_hand_pull =
-        (rig_state.left_hand_pull + (left_pull_target - rig_state.left_hand_pull) * (pull_rate * dt).clamp(0.0, 1.0))
-            .clamp(0.0, 1.0);
-    let pull_rate_r = if right_pull_target > rig_state.right_hand_pull { 2.4 } else { 4.2 };
-    rig_state.right_hand_pull =
-        (rig_state.right_hand_pull + (right_pull_target - rig_state.right_hand_pull) * (pull_rate_r * dt).clamp(0.0, 1.0))
-            .clamp(0.0, 1.0);
+    let left_pull_target = if keys.pressed(KeyCode::KeyJ) {
+        1.0
+    } else {
+        0.0
+    };
+    let right_pull_target = if keys.pressed(KeyCode::KeyL) {
+        1.0
+    } else {
+        0.0
+    };
+    let pull_rate = if left_pull_target > rig_state.left_hand_pull {
+        2.4
+    } else {
+        4.2
+    };
+    rig_state.left_hand_pull = (rig_state.left_hand_pull
+        + (left_pull_target - rig_state.left_hand_pull) * (pull_rate * dt).clamp(0.0, 1.0))
+    .clamp(0.0, 1.0);
+    let pull_rate_r = if right_pull_target > rig_state.right_hand_pull {
+        2.4
+    } else {
+        4.2
+    };
+    rig_state.right_hand_pull = (rig_state.right_hand_pull
+        + (right_pull_target - rig_state.right_hand_pull) * (pull_rate_r * dt).clamp(0.0, 1.0))
+    .clamp(0.0, 1.0);
 
-    let (left_pose, right_pose) =
-        compute_virtual_hand_poses(&rig_state, left_trigger, right_trigger, left_grip, right_grip);
+    let (left_pose, right_pose) = compute_virtual_hand_poses(
+        &rig_state,
+        left_trigger,
+        right_trigger,
+        left_grip,
+        right_grip,
+    );
 
     for (hand, mut hand_tf) in &mut hand_query {
         *hand_tf = match hand.0 {
@@ -577,12 +619,27 @@ mod tests {
         assert_eq!(right.2.rotation, Quat::IDENTITY);
 
         assert!(left.3.intersects(&RenderLayers::layer(RENDER_LAYER_WORLD)));
-        assert!(left.3.intersects(&RenderLayers::layer(RENDER_LAYER_LEFT_EYE)));
-        assert!(!left.3.intersects(&RenderLayers::layer(RENDER_LAYER_RIGHT_EYE)));
+        assert!(
+            left.3
+                .intersects(&RenderLayers::layer(RENDER_LAYER_LEFT_EYE))
+        );
+        assert!(
+            !left
+                .3
+                .intersects(&RenderLayers::layer(RENDER_LAYER_RIGHT_EYE))
+        );
 
         assert!(right.3.intersects(&RenderLayers::layer(RENDER_LAYER_WORLD)));
-        assert!(right.3.intersects(&RenderLayers::layer(RENDER_LAYER_RIGHT_EYE)));
-        assert!(!right.3.intersects(&RenderLayers::layer(RENDER_LAYER_LEFT_EYE)));
+        assert!(
+            right
+                .3
+                .intersects(&RenderLayers::layer(RENDER_LAYER_RIGHT_EYE))
+        );
+        assert!(
+            !right
+                .3
+                .intersects(&RenderLayers::layer(RENDER_LAYER_LEFT_EYE))
+        );
     }
 
     #[test]
@@ -592,8 +649,18 @@ mod tests {
             Duration::from_millis(50),
         ));
         app.update();
-        let rest_left = app.world().resource::<XrInputSnapshot>().left.local_pose.translation;
-        let rest_right = app.world().resource::<XrInputSnapshot>().right.local_pose.translation;
+        let rest_left = app
+            .world()
+            .resource::<XrInputSnapshot>()
+            .left
+            .local_pose
+            .translation;
+        let rest_right = app
+            .world()
+            .resource::<XrInputSnapshot>()
+            .right
+            .local_pose
+            .translation;
 
         app.world_mut()
             .resource_mut::<ButtonInput<KeyCode>>()
@@ -601,8 +668,18 @@ mod tests {
         for _ in 0..15 {
             app.update();
         }
-        let pulled_left = app.world().resource::<XrInputSnapshot>().left.local_pose.translation;
-        let still_right = app.world().resource::<XrInputSnapshot>().right.local_pose.translation;
+        let pulled_left = app
+            .world()
+            .resource::<XrInputSnapshot>()
+            .left
+            .local_pose
+            .translation;
+        let still_right = app
+            .world()
+            .resource::<XrInputSnapshot>()
+            .right
+            .local_pose
+            .translation;
         assert!(
             (pulled_left - rest_left).length() > 0.20,
             "holding J must pull left virtual hand smoothly away from rest"
@@ -618,7 +695,12 @@ mod tests {
         for _ in 0..25 {
             app.update();
         }
-        let returned_left = app.world().resource::<XrInputSnapshot>().left.local_pose.translation;
+        let returned_left = app
+            .world()
+            .resource::<XrInputSnapshot>()
+            .left
+            .local_pose
+            .translation;
         assert!(
             (returned_left - rest_left).length() < 0.03,
             "releasing J must spring left hand smoothly back to rest"

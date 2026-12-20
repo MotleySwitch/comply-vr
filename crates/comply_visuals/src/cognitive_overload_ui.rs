@@ -401,8 +401,7 @@ pub fn update_cognitive_overload_visuals(
             if let Some(mats) = materials.as_deref_mut()
                 && let Some(mut mat) = mats.get_mut(&halo.material)
             {
-                mat.base_color =
-                    Color::srgba(left_rgb[0], left_rgb[1], left_rgb[2], stereo_alpha);
+                mat.base_color = Color::srgba(left_rgb[0], left_rgb[1], left_rgb[2], stereo_alpha);
                 mat.emissive = LinearRgba::new(
                     left_rgb[0] * stereo_alpha * 1.4,
                     left_rgb[1] * stereo_alpha * 1.4,
@@ -532,7 +531,8 @@ mod tests {
     use comply_safety::{CognitiveOverloadMode, StereoDesktopMode};
 
     #[test]
-    fn cognitive_overload_separates_stereo_eye_layers_respects_imprint_envelope_and_hides_on_emergency() {
+    fn cognitive_overload_separates_stereo_eye_layers_respects_imprint_envelope_and_hides_on_emergency()
+     {
         let mut app = App::new();
         app.init_resource::<SafetyConfig>()
             .init_resource::<LifecycleProgress>()
@@ -603,7 +603,8 @@ mod tests {
 
         let (imp_text, imp_color, imp_vis) = app
             .world_mut()
-            .query_filtered::<(&Text, &TextColor, &Visibility), With<CognitiveOverloadImprintText>>()
+            .query_filtered::<(&Text, &TextColor, &Visibility), With<CognitiveOverloadImprintText>>(
+            )
             .single(app.world())
             .unwrap();
         assert_eq!(imp_text.0, "OBEY");

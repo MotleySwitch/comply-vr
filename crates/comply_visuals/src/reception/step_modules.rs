@@ -12,9 +12,6 @@ use bevy::ui::{
 use comply_dsp::MIC_BREATH_PRIVACY_NOTE;
 use comply_safety::PHOTIC_MEDICAL_WARNING;
 
-use crate::reception::types::{
-    IntakeButtonAction, IntakeButtonBaseColor, IntakeFormSection, IntakeLabel, IntakeLobbyEntity,
-};
 use crate::reception::layout::{
     KIOSK_ACCENT_TEAL, KIOSK_CHECKBOX_BG, KIOSK_DANGER_ACCENT, KIOSK_FIELD_BG, KIOSK_INK_MUTED,
     KIOSK_INK_PRIMARY, KIOSK_RULE_BORDER, KIOSK_WAIVER_BORDER, spawn_kiosk_action_button,
@@ -22,6 +19,9 @@ use crate::reception::layout::{
     spawn_kiosk_field_row, spawn_kiosk_heading, spawn_kiosk_styled_button,
 };
 use crate::reception::state::{ModulesTab, ReceptionModulesTabButton, ReceptionModulesTabPane};
+use crate::reception::types::{
+    IntakeButtonAction, IntakeButtonBaseColor, IntakeFormSection, IntakeLabel, IntakeLobbyEntity,
+};
 
 /// Step 5: Tabbed Optional Conditioning Protocols (`Tab A`) & Audio / Hardware / Addendum A (`Tab B`).
 pub fn spawn_step_modules(commands: &mut Commands, parent: Entity) {
@@ -243,7 +243,13 @@ pub fn spawn_step_modules(commands: &mut Commands, parent: Entity) {
     );
 
     let row_gain = spawn_kiosk_field_row(commands, card_audio, "Synth Level");
-    spawn_kiosk_button_tagged(commands, row_gain, IntakeButtonAction::SynthGainDown, None, "-");
+    spawn_kiosk_button_tagged(
+        commands,
+        row_gain,
+        IntakeButtonAction::SynthGainDown,
+        None,
+        "-",
+    );
     commands.spawn((
         IntakeLobbyEntity,
         ChildOf(row_gain),
@@ -255,7 +261,13 @@ pub fn spawn_step_modules(commands: &mut Commands, parent: Entity) {
         },
         TextColor(KIOSK_INK_PRIMARY),
     ));
-    spawn_kiosk_button_tagged(commands, row_gain, IntakeButtonAction::SynthGainUp, None, "+");
+    spawn_kiosk_button_tagged(
+        commands,
+        row_gain,
+        IntakeButtonAction::SynthGainUp,
+        None,
+        "+",
+    );
 
     let card_mic = spawn_kiosk_card(commands, pane_b, "BREATH SENSOR (RAM-ONLY)");
     let row_mic = spawn_kiosk_field_row(commands, card_mic, "Microphone Sync");

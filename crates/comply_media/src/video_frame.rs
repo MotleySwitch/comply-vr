@@ -81,8 +81,7 @@ impl Nv12Frame {
             let src_end = (src_start + w).min(uv_data.len());
             if src_start < src_end {
                 let copy_len = src_end - src_start;
-                uv_plane[row * w..row * w + copy_len]
-                    .copy_from_slice(&uv_data[src_start..src_end]);
+                uv_plane[row * w..row * w + copy_len].copy_from_slice(&uv_data[src_start..src_end]);
             }
         }
 
@@ -256,11 +255,7 @@ impl BoundedVideoFrameQueue {
     }
 
     pub fn len(&self) -> usize {
-        self.inner
-            .frames
-            .lock()
-            .map(|q| q.len())
-            .unwrap_or(0)
+        self.inner.frames.lock().map(|q| q.len()).unwrap_or(0)
     }
 
     pub fn is_empty(&self) -> bool {
@@ -357,9 +352,9 @@ impl BoundedVideoFrameQueue {
         // 2. Drop outdated frames if a newer queued frame is already due at `clock_pts_secs`.
         let mut dropped: u32 = 0;
         while q.len() >= 2 {
-            let next_due = q
-                .get(1)
-                .is_some_and(|next| next.generation == expected_generation && next.pts_secs <= clock_pts_secs);
+            let next_due = q.get(1).is_some_and(|next| {
+                next.generation == expected_generation && next.pts_secs <= clock_pts_secs
+            });
             if next_due {
                 q.pop_front();
                 dropped += 1;
@@ -440,7 +435,8 @@ mod tests {
 
             if !stalled {
                 let clock_pts = clock.position_secs();
-                if let VideoSyncPop::Present { frame, .. } = queue.pop_for_pts(clock_pts, generation)
+                if let VideoSyncPop::Present { frame, .. } =
+                    queue.pop_for_pts(clock_pts, generation)
                 {
                     let drift_ms = (clock_pts - frame.pts_secs).abs() * 1000.0;
                     // Ignore the first recovery frame immediately after a 66ms stall; steady-state must be < 20ms.
@@ -485,7 +481,10 @@ mod tests {
         }
 
         // Seeking bumps generation -> polling with new_gen purges all old frames cleanly.
-        assert!(matches!(queue.pop_for_pts(10.0, new_gen), VideoSyncPop::Empty));
+        assert!(matches!(
+            queue.pop_for_pts(10.0, new_gen),
+            VideoSyncPop::Empty
+        ));
         assert!(queue.is_empty());
 
         // New seek destination frame presents cleanly at new PTS.

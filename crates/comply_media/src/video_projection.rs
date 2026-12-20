@@ -164,8 +164,7 @@ pub fn detect_video_projection_from_path(path: &Path) -> VideoProjectionSpec {
             "180" | "vr180" | "180x180" | "mkx200" | "fisheye180" | "dome180" => {
                 projection = Some(VideoProjectionMode::Dome180);
             }
-            "360" | "vr360" | "360x180" | "equirect" | "equirectangular" | "sphere"
-            | "dome360" => {
+            "360" | "vr360" | "360x180" | "equirect" | "equirectangular" | "sphere" | "dome360" => {
                 projection = Some(VideoProjectionMode::Dome360);
             }
             "visor" => {
@@ -285,11 +284,7 @@ impl VideoBorderPalette {
 }
 
 #[inline]
-fn nv12_pixel_to_bt709_srgb(
-    frame: &Nv12Frame,
-    x: usize,
-    y: usize,
-) -> [f32; 3] {
+fn nv12_pixel_to_bt709_srgb(frame: &Nv12Frame, x: usize, y: usize) -> [f32; 3] {
     let w = frame.width as usize;
     let h = frame.height as usize;
     let px = x.min(w.saturating_sub(1));
@@ -505,22 +500,10 @@ mod tests {
     #[test]
     fn samples_8zone_border_colors_accurately_including_sbs_eye_scope() {
         // Construct a 64x32 NV12 frame where left half (x < 32) is pure Red and right half (x >= 32) is pure Blue.
-        let red_frame = Nv12Frame::solid_rgb_bt709(
-            64,
-            32,
-            [255, 0, 0],
-            VideoColorRange::LimitedBt709,
-            0.0,
-            1,
-        );
-        let blue_frame = Nv12Frame::solid_rgb_bt709(
-            64,
-            32,
-            [0, 0, 255],
-            VideoColorRange::LimitedBt709,
-            0.0,
-            1,
-        );
+        let red_frame =
+            Nv12Frame::solid_rgb_bt709(64, 32, [255, 0, 0], VideoColorRange::LimitedBt709, 0.0, 1);
+        let blue_frame =
+            Nv12Frame::solid_rgb_bt709(64, 32, [0, 0, 255], VideoColorRange::LimitedBt709, 0.0, 1);
 
         let mut split = red_frame.clone();
         for y in 0..32usize {
@@ -540,8 +523,14 @@ mod tests {
         let mono_palette = sample_nv12_border_palette(&split, VideoStereoLayout::Mono);
         let left_c = mono_palette.zone(BorderLightZone::LeftCenter);
         let right_c = mono_palette.zone(BorderLightZone::RightCenter);
-        assert!(left_c[0] > 0.9 && left_c[2] < 0.1, "expected red left zone, got {left_c:?}");
-        assert!(right_c[2] > 0.9 && right_c[0] < 0.1, "expected blue right zone, got {right_c:?}");
+        assert!(
+            left_c[0] > 0.9 && left_c[2] < 0.1,
+            "expected red left zone, got {left_c:?}"
+        );
+        assert!(
+            right_c[2] > 0.9 && right_c[0] < 0.1,
+            "expected blue right zone, got {right_c:?}"
+        );
 
         // In SideBySide mode: sampling scopes strictly to primary left eye (x < 32), so BOTH edges are Red!
         let sbs_palette = sample_nv12_border_palette(&split, VideoStereoLayout::SideBySide);

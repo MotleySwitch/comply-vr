@@ -8,13 +8,12 @@ use comply_safety::{EmergencyEjectEvent, GazePunishmentMode, SafetyConfig, Sessi
 use comply_xr::XrTelemetry;
 
 use crate::LifecycleProgress;
-use crate::pacing::SessionMediaMode;
 use crate::environment::{
-    ActiveEnvironment, ENV_CLINICAL_CHAMBER, ENV_DOLLHOUSE_SALON, ENV_DRONE_HIVE,
-    ENV_KENNEL_CAGE, ENV_MASSAGE_PARLOR, ENV_MEDICAL_SUITE, ENV_MONOLITH_VOID, ENV_PADDED_CELL,
-    ENV_RETRO_CRT_LAB,
+    ActiveEnvironment, ENV_CLINICAL_CHAMBER, ENV_DOLLHOUSE_SALON, ENV_DRONE_HIVE, ENV_KENNEL_CAGE,
+    ENV_MASSAGE_PARLOR, ENV_MEDICAL_SUITE, ENV_MONOLITH_VOID, ENV_PADDED_CELL, ENV_RETRO_CRT_LAB,
 };
 use crate::gaze_capture::{GazeCaptureState, GazeZone};
+use crate::pacing::SessionMediaMode;
 use crate::state::SessionState;
 
 /// Grace window before negative feedback ramps so blinks and micro-shifts are never punished (seconds).
@@ -353,32 +352,38 @@ pub fn update_gaze_punishment(
     gp.active = true;
 
     let painful = defaults.gaze_punishment.is_painful();
-    let (off_axis_deg, grace_secs, ramp_end_secs, relief_decay_secs, media_pause_secs, muffle_closed_hz) =
-        if painful {
-            (
-                GAZE_PUNISHMENT_PAINFUL_OFF_AXIS_DEG,
-                GAZE_PUNISHMENT_PAINFUL_GRACE_SECS,
-                GAZE_PUNISHMENT_PAINFUL_RAMP_END_SECS,
-                GAZE_PUNISHMENT_PAINFUL_RELIEF_DECAY_SECS,
-                GAZE_PUNISHMENT_PAINFUL_MEDIA_PAUSE_SECS,
-                GAZE_PUNISHMENT_PAINFUL_MUFFLE_CLOSED_HZ,
-            )
-        } else {
-            (
-                GAZE_PUNISHMENT_OFF_AXIS_DEG,
-                GAZE_PUNISHMENT_GRACE_SECS,
-                GAZE_PUNISHMENT_RAMP_END_SECS,
-                GAZE_PUNISHMENT_RELIEF_DECAY_SECS,
-                GAZE_PUNISHMENT_MEDIA_PAUSE_SECS,
-                GAZE_PUNISHMENT_MUFFLE_CLOSED_HZ,
-            )
-        };
+    let (
+        off_axis_deg,
+        grace_secs,
+        ramp_end_secs,
+        relief_decay_secs,
+        media_pause_secs,
+        muffle_closed_hz,
+    ) = if painful {
+        (
+            GAZE_PUNISHMENT_PAINFUL_OFF_AXIS_DEG,
+            GAZE_PUNISHMENT_PAINFUL_GRACE_SECS,
+            GAZE_PUNISHMENT_PAINFUL_RAMP_END_SECS,
+            GAZE_PUNISHMENT_PAINFUL_RELIEF_DECAY_SECS,
+            GAZE_PUNISHMENT_PAINFUL_MEDIA_PAUSE_SECS,
+            GAZE_PUNISHMENT_PAINFUL_MUFFLE_CLOSED_HZ,
+        )
+    } else {
+        (
+            GAZE_PUNISHMENT_OFF_AXIS_DEG,
+            GAZE_PUNISHMENT_GRACE_SECS,
+            GAZE_PUNISHMENT_RAMP_END_SECS,
+            GAZE_PUNISHMENT_RELIEF_DECAY_SECS,
+            GAZE_PUNISHMENT_MEDIA_PAUSE_SECS,
+            GAZE_PUNISHMENT_MUFFLE_CLOSED_HZ,
+        )
+    };
 
     let xr_val = xr.as_deref().copied().unwrap_or_default();
     let gc_val = gaze_capture.as_deref().copied().unwrap_or_default();
     let dev_deg = xr_val.gaze_deviation_deg.abs();
-    let looking_away = (xr_val.has_focal_anchor && dev_deg > off_axis_deg)
-        || gc_val.zone == GazeZone::LookAway;
+    let looking_away =
+        (xr_val.has_focal_anchor && dev_deg > off_axis_deg) || gc_val.zone == GazeZone::LookAway;
     gp.looking_away = looking_away;
 
     if looking_away {
@@ -479,9 +484,9 @@ mod tests {
     fn build_gaze_punishment_test_app() -> App {
         let mut app = App::new();
         app.add_plugins((TimePlugin, StatesPlugin))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(
-                Duration::from_secs_f32(0.1),
-            ))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_secs_f32(
+                0.1,
+            )))
             .insert_resource(SafetyConfig::default())
             .insert_resource(SessionDefaults::default())
             .insert_resource(LifecycleProgress::default())
@@ -495,7 +500,8 @@ mod tests {
             .add_systems(
                 bevy::app::PreUpdate,
                 (
-                    |mut ev: MessageReader<EmergencyEjectEvent>, mut safety: ResMut<SafetyConfig>| {
+                    |mut ev: MessageReader<EmergencyEjectEvent>,
+                     mut safety: ResMut<SafetyConfig>| {
                         if ev.read().next().is_some() {
                             safety.emergency_triggered = true;
                         }
@@ -597,7 +603,12 @@ mod tests {
         for _ in 0..30 {
             app.update();
         }
-        assert!(app.world().resource::<GazePunishmentState>().punishment_level <= 1.0);
+        assert!(
+            app.world()
+                .resource::<GazePunishmentState>()
+                .punishment_level
+                <= 1.0
+        );
 
         // Return gaze to center -> relief pulse, instant timer reset, ~180ms decay to 0.0.
         app.world_mut().insert_resource(XrTelemetry {
@@ -618,7 +629,9 @@ mod tests {
         app.update();
         app.update();
         assert_eq!(
-            app.world().resource::<GazePunishmentState>().punishment_level,
+            app.world()
+                .resource::<GazePunishmentState>()
+                .punishment_level,
             0.0
         );
 
@@ -632,12 +645,18 @@ mod tests {
         for _ in 0..18 {
             app.update();
         }
-        let mid_second = app.world().resource::<GazePunishmentState>().punishment_level;
+        let mid_second = app
+            .world()
+            .resource::<GazePunishmentState>()
+            .punishment_level;
         assert!(mid_second < first_peak);
         for _ in 0..18 {
             app.update();
         }
-        let second_peak = app.world().resource::<GazePunishmentState>().punishment_level;
+        let second_peak = app
+            .world()
+            .resource::<GazePunishmentState>()
+            .punishment_level;
         assert!((second_peak - first_peak).abs() < 1e-4);
     }
 
@@ -659,7 +678,9 @@ mod tests {
             app.update();
         }
         // Drain any initial commands and check Pause was NOT emitted when pause_media_on_look_away == false.
-        let mut msgs = app.world_mut().resource_mut::<Messages<MediaTransportCommand>>();
+        let mut msgs = app
+            .world_mut()
+            .resource_mut::<Messages<MediaTransportCommand>>();
         let cmds: Vec<_> = msgs.drain().collect();
         assert!(
             !cmds
@@ -759,14 +780,21 @@ mod tests {
         for _ in 0..20 {
             app.update();
         }
-        assert!(app.world().resource::<GazePunishmentState>().punishment_level > 0.2);
+        assert!(
+            app.world()
+                .resource::<GazePunishmentState>()
+                .punishment_level
+                > 0.2
+        );
         app.world_mut()
             .resource_mut::<LifecycleProgress>()
             .luminance_scale = 0.80;
         app.update();
         assert!(!app.world().resource::<GazePunishmentState>().active);
         assert_eq!(
-            app.world().resource::<GazePunishmentState>().punishment_level,
+            app.world()
+                .resource::<GazePunishmentState>()
+                .punishment_level,
             0.0
         );
 
@@ -777,12 +805,19 @@ mod tests {
         for _ in 0..20 {
             app.update();
         }
-        assert!(app.world().resource::<GazePunishmentState>().punishment_level > 0.2);
+        assert!(
+            app.world()
+                .resource::<GazePunishmentState>()
+                .punishment_level
+                > 0.2
+        );
         app.world_mut().write_message(EmergencyEjectEvent);
         app.update();
         assert!(!app.world().resource::<GazePunishmentState>().active);
         assert_eq!(
-            app.world().resource::<GazePunishmentState>().punishment_level,
+            app.world()
+                .resource::<GazePunishmentState>()
+                .punishment_level,
             0.0
         );
     }
@@ -839,10 +874,16 @@ mod tests {
             app.update();
         }
         assert_eq!(
-            app.world().resource::<GazePunishmentState>().punishment_level,
+            app.world()
+                .resource::<GazePunishmentState>()
+                .punishment_level,
             0.0
         );
-        assert!(!app.world().resource::<GazePunishmentState>().harsh_aversion_active);
+        assert!(
+            !app.world()
+                .resource::<GazePunishmentState>()
+                .harsh_aversion_active
+        );
 
         // At 0.50s (> 0.35s grace) -> harsh aversion ramps; at 0.80s independent pause triggers.
         for _ in 0..5 {
@@ -891,7 +932,9 @@ mod tests {
         });
         app.update();
         assert_eq!(
-            app.world().resource::<GazePunishmentState>().punishment_level,
+            app.world()
+                .resource::<GazePunishmentState>()
+                .punishment_level,
             0.0
         );
     }

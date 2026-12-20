@@ -152,7 +152,10 @@ impl ForcedFocusLockState {
     ///
     /// Strictly anchored at the center of the focal video (`0°, 0°`) so Forced Focus Lock never
     /// pulls the subject's gaze away from the video while they are looking directly at it.
-    pub fn evaluate_trajectory_deg(_cycle_secs: f32, _mode: ForcedFocusLockMode) -> (f32, f32, bool) {
+    pub fn evaluate_trajectory_deg(
+        _cycle_secs: f32,
+        _mode: ForcedFocusLockMode,
+    ) -> (f32, f32, bool) {
         (0.0, 0.0, true)
     }
 
@@ -282,7 +285,11 @@ pub fn update_forced_focus_lock(
     // 3. Read head pose from XR/Desktop snapshot and compute angular error against target.
     let (head_pos, head_fwd, head_right) = if let Some(snap) = snapshot.as_deref() {
         let p = snap.head_world_pose.translation;
-        let f = snap.head_world_pose.forward().as_vec3().normalize_or(Vec3::NEG_Z);
+        let f = snap
+            .head_world_pose
+            .forward()
+            .as_vec3()
+            .normalize_or(Vec3::NEG_Z);
         let r = snap.head_world_pose.right().as_vec3().normalize_or(Vec3::X);
         (p, f, r)
     } else {
@@ -395,9 +402,9 @@ pub fn update_forced_focus_lock(
         };
         let target_corr = mode_ceiling * (0.25 + 0.75 * (excess * 0.65 + time_ramp * 0.35));
         let alpha = (1.0 - (-dt / 0.28).exp()).clamp(0.0, 1.0);
-        focus.correction_intensity =
-            (focus.correction_intensity + (target_corr - focus.correction_intensity) * alpha)
-                .clamp(0.0, mode_ceiling);
+        focus.correction_intensity = (focus.correction_intensity
+            + (target_corr - focus.correction_intensity) * alpha)
+            .clamp(0.0, mode_ceiling);
     }
 }
 
@@ -420,8 +427,14 @@ mod tests {
             let t = step as f32 * 0.1;
             let (yaw, pitch, in_rest) =
                 ForcedFocusLockState::evaluate_trajectory_deg(t, ForcedFocusLockMode::Strict);
-            assert_eq!(yaw, 0.0, "target must stay horizontally centered at t={t:.2}");
-            assert_eq!(pitch, 0.0, "target must stay vertically centered at t={t:.2}");
+            assert_eq!(
+                yaw, 0.0,
+                "target must stay horizontally centered at t={t:.2}"
+            );
+            assert_eq!(
+                pitch, 0.0,
+                "target must stay vertically centered at t={t:.2}"
+            );
             assert!(in_rest);
         }
     }
@@ -447,9 +460,7 @@ mod tests {
             .add_systems(Update, update_forced_focus_lock);
 
         app.update();
-        app.world_mut()
-            .resource_mut::<SessionDefaults>()
-            .focus_lock = ForcedFocusLockMode::Strict;
+        app.world_mut().resource_mut::<SessionDefaults>().focus_lock = ForcedFocusLockMode::Strict;
         app.world_mut()
             .resource_mut::<SessionDefaults>()
             .unreliable_reality = UnreliableRealityMode::Playful;
@@ -471,7 +482,10 @@ mod tests {
         {
             let f = app.world().resource::<ForcedFocusLockState>();
             assert!(f.active && f.locked_on);
-            assert!(!f.target_visible, "Focus target must be hidden while looking at video");
+            assert!(
+                !f.target_visible,
+                "Focus target must be hidden while looking at video"
+            );
             assert_eq!(f.target_yaw_deg, 0.0);
             assert_eq!(f.target_pitch_deg, 0.0);
             assert!(f.lock_streak_secs >= 10.0);
@@ -483,7 +497,11 @@ mod tests {
             !app.world()
                 .resource::<Messages<FocusLockMilestoneEvent>>()
                 .is_empty()
-                || app.world().resource::<ForcedFocusLockState>().milestone_count >= 1
+                || app
+                    .world()
+                    .resource::<ForcedFocusLockState>()
+                    .milestone_count
+                    >= 1
         );
 
         // 2. Look 25° right away from video -> target becomes visible at center, correction ramps up!
@@ -497,7 +515,10 @@ mod tests {
         {
             let f = app.world().resource::<ForcedFocusLockState>();
             assert!(!f.locked_on);
-            assert!(f.target_visible, "Focus target must appear when looking away from video");
+            assert!(
+                f.target_visible,
+                "Focus target must appear when looking away from video"
+            );
             assert_eq!(f.target_yaw_deg, 0.0);
             assert_eq!(f.target_pitch_deg, 0.0);
             assert!(f.correction_intensity > 0.35);

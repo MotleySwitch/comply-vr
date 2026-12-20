@@ -230,7 +230,8 @@ pub fn update_active_resistance(
         resistance.surge_intensity = 1.0;
 
         // Accelerated drain of diegetic Resistance Bar & slight trance-depth reinforcement.
-        conditioning.diegetic_resistance = (conditioning.diegetic_resistance - 0.14).clamp(0.0, 1.0);
+        conditioning.diegetic_resistance =
+            (conditioning.diegetic_resistance - 0.14).clamp(0.0, 1.0);
         conditioning.trance_depth = (conditioning.trance_depth + 0.035).clamp(0.0, 1.0);
 
         denied_writer.write(OverrideDeniedEvent {
@@ -342,7 +343,12 @@ mod tests {
             .add_message::<MediaTransportCommand>()
             .add_message::<ChamberSfxEvent>()
             .init_resource::<XrInputSnapshot>()
-            .add_plugins((TimePlugin, StatesPlugin, ComplySafetyPlugin, ComplyDirectorPlugin));
+            .add_plugins((
+                TimePlugin,
+                StatesPlugin,
+                ComplySafetyPlugin,
+                ComplyDirectorPlugin,
+            ));
         app
     }
 
@@ -362,7 +368,10 @@ mod tests {
         app.update();
         app.update(); // clear initial Play command from OnEnter(ConditioningActive)
 
-        let res_before = app.world().resource::<ConditioningState>().diegetic_resistance;
+        let res_before = app
+            .world()
+            .resource::<ConditioningState>()
+            .diegetic_resistance;
 
         // Press armrest RELEASE / ABORT button -> fires OverrideDenied + chirp + drains Resistance!
         app.world_mut().write_message(ArmrestReleasePressedEvent);
@@ -378,7 +387,10 @@ mod tests {
         assert!(resist.banner_timer_secs > 2.5);
         assert!(resist.surge_intensity > 0.85);
 
-        let res_after = app.world().resource::<ConditioningState>().diegetic_resistance;
+        let res_after = app
+            .world()
+            .resource::<ConditioningState>()
+            .diegetic_resistance;
         assert!(
             res_after <= res_before - 0.13,
             "Override Denied must drain diegetic_resistance (before={res_before}, after={res_after})"
@@ -398,7 +410,11 @@ mod tests {
             .iter_current_update_messages()
             .copied()
             .collect();
-        assert!(sfx_msgs.iter().any(|e| matches!(e.kind, ChamberSfxKind::OverrideDeniedChirp)));
+        assert!(
+            sfx_msgs
+                .iter()
+                .any(|e| matches!(e.kind, ChamberSfxKind::OverrideDeniedChirp))
+        );
 
         // Hard invariant: Active Resistance NEVER emits Pause/Stop on MediaTransportCommand!
         let transport_msgs: Vec<_> = app
@@ -445,7 +461,11 @@ mod tests {
         app.update();
 
         let resist = *app.world().resource::<ActiveResistanceState>();
-        assert!(resist.left_pull_tension > 0.5, "expected high left pull tension, got {}", resist.left_pull_tension);
+        assert!(
+            resist.left_pull_tension > 0.5,
+            "expected high left pull tension, got {}",
+            resist.left_pull_tension
+        );
         assert_eq!(resist.right_pull_tension, 0.0);
 
         let tensions: Vec<_> = app
@@ -464,7 +484,10 @@ mod tests {
             .iter_current_update_messages()
             .copied()
             .collect();
-        assert!(sfx.iter().any(|e| matches!(e.kind, ChamberSfxKind::RestraintStrain { .. })));
+        assert!(
+            sfx.iter()
+                .any(|e| matches!(e.kind, ChamberSfxKind::RestraintStrain { .. }))
+        );
 
         // Switch to PassiveSurrender -> resistance loop disables cleanly & ignores presses/pulls!
         app.world_mut()

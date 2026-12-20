@@ -4,11 +4,11 @@ use bevy::ecs::system::Commands;
 use bevy::text::{FontSize, TextColor, TextFont};
 use bevy::ui::widget::Text;
 
-use crate::reception::types::{IntakeButtonAction, IntakeLabel, IntakeLobbyEntity};
 use crate::reception::layout::{
-    KIOSK_INK_MUTED, KIOSK_INK_PRIMARY, spawn_kiosk_card, spawn_kiosk_field_row, spawn_kiosk_heading,
-    spawn_kiosk_button_tagged,
+    KIOSK_INK_MUTED, KIOSK_INK_PRIMARY, spawn_kiosk_button_tagged, spawn_kiosk_card,
+    spawn_kiosk_field_row, spawn_kiosk_heading,
 };
+use crate::reception::types::{IntakeButtonAction, IntakeLabel, IntakeLobbyEntity};
 
 /// Step 1: Reception Check-In Welcome, RAM-only Subject Designation, and Saved Configuration Overview.
 pub fn spawn_step_welcome(commands: &mut Commands, parent: Entity) {
@@ -19,7 +19,11 @@ pub fn spawn_step_welcome(commands: &mut Commands, parent: Entity) {
         "Welcome to the intake lounge. All preferences stay 100% local and offline. Step through the check-in kiosk below at your own pace.",
     );
 
-    let card_desig = spawn_kiosk_card(commands, parent, "SUBJECT IDENTIFICATION (STRICTLY RAM-ONLY)");
+    let card_desig = spawn_kiosk_card(
+        commands,
+        parent,
+        "SUBJECT IDENTIFICATION (STRICTLY RAM-ONLY)",
+    );
     let row_desig = spawn_kiosk_field_row(commands, card_desig, "Subject Label");
     spawn_kiosk_button_tagged(
         commands,

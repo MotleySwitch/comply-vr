@@ -1,7 +1,7 @@
-#[cfg(target_arch = "wasm32")]
-use std::sync::Mutex;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::Arc;
+#[cfg(target_arch = "wasm32")]
+use std::sync::Mutex;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicBool, Ordering};
 #[cfg(not(target_arch = "wasm32"))]
@@ -45,11 +45,13 @@ impl InlineDspProcessor {
             let valid_len = total & !1;
             if valid_len > 0 {
                 let writer = &mut self.writer;
-                self.analyzer
-                    .push_interleaved_stereo_batch(&self.chunk[..valid_len], |telemetry| {
+                self.analyzer.push_interleaved_stereo_batch(
+                    &self.chunk[..valid_len],
+                    |telemetry| {
                         writer.publish(telemetry);
                         hops_done += 1;
-                    });
+                    },
+                );
             }
             if total > valid_len {
                 self.carry_sample = self.chunk[valid_len];
@@ -224,11 +226,26 @@ mod tests {
             inline.poll_hops(4);
         }
 
-        assert!(reader.update(), "expected InlineDspProcessor to publish telemetry");
+        assert!(
+            reader.update(),
+            "expected InlineDspProcessor to publish telemetry"
+        );
         let telemetry = reader.peek().clone();
-        assert!(telemetry.sequence >= 4, "expected >= 4 FFT hops, got {}", telemetry.sequence);
-        assert!(telemetry.rms_total > 0.1, "expected non-trivial RMS energy, got {}", telemetry.rms_total);
-        assert!(telemetry.vocal_energy > 0.1, "expected vocal energy at 500 Hz, got {}", telemetry.vocal_energy);
+        assert!(
+            telemetry.sequence >= 4,
+            "expected >= 4 FFT hops, got {}",
+            telemetry.sequence
+        );
+        assert!(
+            telemetry.rms_total > 0.1,
+            "expected non-trivial RMS energy, got {}",
+            telemetry.rms_total
+        );
+        assert!(
+            telemetry.vocal_energy > 0.1,
+            "expected vocal energy at 500 Hz, got {}",
+            telemetry.vocal_energy
+        );
         assert!(telemetry.voice_active, "expected VAD active on 500 Hz tone");
         assert!(telemetry.sub_bass.is_finite());
         assert!(telemetry.bass.is_finite());

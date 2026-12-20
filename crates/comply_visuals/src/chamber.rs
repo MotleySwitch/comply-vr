@@ -33,10 +33,10 @@ use comply_director::{
     PhantomLatchEvent, SLEEP_FADE_SUPPRESS_LUMINANCE, SessionState, SkipSequenceEvent,
     UnreliableRealityState,
 };
-use comply_dsp::{
-    AudioTelemetry, ChamberAmbienceConfig, ChamberSfxEvent, ChamberSfxKind,
+use comply_dsp::{AudioTelemetry, ChamberAmbienceConfig, ChamberSfxEvent, ChamberSfxKind};
+use comply_media::{
+    AudioAuxBusHandle, BORDER_LIGHT_ZONE_COUNT, BorderLightZone, MediaSessionHandle,
 };
-use comply_media::{AudioAuxBusHandle, BORDER_LIGHT_ZONE_COUNT, BorderLightZone, MediaSessionHandle};
 use comply_safety::{SafetyConfig, SessionDefaults};
 use comply_xr::{DEFAULT_WORLD_EYE_ORIGIN, PostureCalibration};
 use tracing::info;
@@ -51,9 +51,7 @@ use crate::restraint_models::{
     restraint_theme_for_environment, spawn_detailed_conditioning_chair, spawn_detailed_restraints,
     spawn_detailed_visor_gantry, spawn_entrainment_headset_rig,
 };
-use crate::video_projection::{
-    ReactiveChamberLight, VideoBorderColorState, VideoProjectionConfig,
-};
+use crate::video_projection::{ReactiveChamberLight, VideoBorderColorState, VideoProjectionConfig};
 use crate::visualizer::{
     CrtOscilloscopeMaterial, MAX_FOCAL_CONVERGENCE_M, MIN_FOCAL_CONVERGENCE_M, VisualizerConfig,
 };
@@ -252,7 +250,10 @@ pub fn enter_clinical_chamber(
 
     // Spawn the head-mounted sculpted 3D AVE Flashing Entrainment Headset / Visor rig (`FEAT-31`),
     // themed to the active chamber (hidden by default unless session-unlocked & armed).
-    let visor_style = photic_cfg.as_deref().map(|c| c.visor_style).unwrap_or_default();
+    let visor_style = photic_cfg
+        .as_deref()
+        .map(|c| c.visor_style)
+        .unwrap_or_default();
     spawn_entrainment_headset_rig(
         &mut commands,
         meshes,
@@ -812,7 +813,10 @@ pub fn update_lock_in_hud(
     }
 
     let mut trigger_skip = false;
-    if keys.as_ref().is_some_and(|k| k.just_pressed(KeyCode::Enter)) {
+    if keys
+        .as_ref()
+        .is_some_and(|k| k.just_pressed(KeyCode::Enter))
+    {
         trigger_skip = true;
     }
     for (interaction, mut bg) in &mut skip_buttons {
@@ -869,17 +873,16 @@ pub fn sync_chamber_audio_and_sfx(
         cfg.whisper_echo_enabled = current == SessionState::ConditioningActive
             && progress.luminance_scale > 0.25
             && reality_active;
-        cfg.cognitive_overload_level = if current == SessionState::ConditioningActive
-            && progress.luminance_scale >= 0.85
-        {
-            cognitive_overload
-                .as_deref()
-                .filter(|c| c.active)
-                .map(|c| c.audio_dual_tap_level)
-                .unwrap_or(0)
-        } else {
-            0
-        };
+        cfg.cognitive_overload_level =
+            if current == SessionState::ConditioningActive && progress.luminance_scale >= 0.85 {
+                cognitive_overload
+                    .as_deref()
+                    .filter(|c| c.active)
+                    .map(|c| c.audio_dual_tap_level)
+                    .unwrap_or(0)
+            } else {
+                0
+            };
         if current == SessionState::ConditioningActive
             && let Some(hum) = sidecar.as_deref().and_then(|s| s.clamped_ambient_hum_gain)
         {
@@ -986,19 +989,24 @@ pub fn sync_gaze_punishment_audio(
         && lum_ok
         && gaze_punishment.as_deref().is_some_and(|g| g.active);
 
-    let (cutoff_hz, friction_level, friction_pan, harsh_aversion, comfort_duck) = if active
-        && let Some(gp) = gaze_punishment.as_deref()
-    {
-        (
-            gp.muffle_cutoff_hz,
-            gp.friction_level,
-            gp.directional_pan,
-            gp.harsh_aversion_active,
-            gp.comfort_duck_gain,
-        )
-    } else {
-        (comply_director::GAZE_PUNISHMENT_MUFFLE_OPEN_HZ, 0.0, 0.0, false, 1.0)
-    };
+    let (cutoff_hz, friction_level, friction_pan, harsh_aversion, comfort_duck) =
+        if active && let Some(gp) = gaze_punishment.as_deref() {
+            (
+                gp.muffle_cutoff_hz,
+                gp.friction_level,
+                gp.directional_pan,
+                gp.harsh_aversion_active,
+                gp.comfort_duck_gain,
+            )
+        } else {
+            (
+                comply_director::GAZE_PUNISHMENT_MUFFLE_OPEN_HZ,
+                0.0,
+                0.0,
+                false,
+                1.0,
+            )
+        };
 
     if let Some(cfg) = ambience.as_deref_mut() {
         cfg.gaze_friction_level = friction_level;
@@ -1027,7 +1035,10 @@ pub fn animate_clinical_chamber(
     mut border_colors: Option<ResMut<VideoBorderColorState>>,
     mut clear_color: Option<ResMut<ClearColor>>,
     mut anim_state: ResMut<ChamberAnimationState>,
-    mut walls: Query<(&ChamberWallSegment, &mut Transform), bevy::ecs::query::Without<RestraintPart>>,
+    mut walls: Query<
+        (&ChamberWallSegment, &mut Transform),
+        bevy::ecs::query::Without<RestraintPart>,
+    >,
     mut restraints: Query<
         (&RestraintPart, &mut Transform),
         (
@@ -1097,7 +1108,11 @@ pub fn animate_clinical_chamber(
             SessionState::AwakeningSequence => {
                 // Unlock in reverse order (3 -> 2 -> 1 -> 0)
                 let rev_slot = (3u8.saturating_sub(part.sequence_order) as f32) * 0.11;
-                1.0 - smoothstep(0.05 + rev_slot, 0.28 + rev_slot, progress.awakening_progress)
+                1.0 - smoothstep(
+                    0.05 + rev_slot,
+                    0.28 + rev_slot,
+                    progress.awakening_progress,
+                )
             }
             _ => restraint_phase,
         };
@@ -1138,13 +1153,8 @@ pub fn animate_clinical_chamber(
 
     // 4. Drive audio-reactive rib tinting when playing audio-only media inside the chamber.
     let is_video = media_session.as_ref().is_some_and(|m| m.kind.is_video());
-    if !is_video
-        && let Some(border) = border_colors.as_deref_mut()
-    {
-        let vis = visualizer_config
-            .as_deref()
-            .copied()
-            .unwrap_or_default();
+    if !is_video && let Some(border) = border_colors.as_deref_mut() {
+        let vis = visualizer_config.as_deref().copied().unwrap_or_default();
         let audio = telemetry.as_deref().copied().unwrap_or_default();
         let lum = progress.luminance_scale.clamp(0.0, 1.0);
         let energy = (0.28 + audio.sub_bass * 0.42 + audio.vocal_energy * 0.30).clamp(0.0, 1.0);
@@ -1152,15 +1162,18 @@ pub fn animate_clinical_chamber(
 
         for zone in BorderLightZone::ALL {
             let side_bias = match zone {
-                BorderLightZone::LeftCenter | BorderLightZone::TopLeft | BorderLightZone::BottomLeft => {
-                    (1.0 - pan * 0.45).clamp(0.35, 1.35)
-                }
-                BorderLightZone::RightCenter | BorderLightZone::TopRight | BorderLightZone::BottomRight => {
-                    (1.0 + pan * 0.45).clamp(0.35, 1.35)
-                }
+                BorderLightZone::LeftCenter
+                | BorderLightZone::TopLeft
+                | BorderLightZone::BottomLeft => (1.0 - pan * 0.45).clamp(0.35, 1.35),
+                BorderLightZone::RightCenter
+                | BorderLightZone::TopRight
+                | BorderLightZone::BottomRight => (1.0 + pan * 0.45).clamp(0.35, 1.35),
                 _ => 1.0,
             };
-            let base = if matches!(zone, BorderLightZone::TopCenter | BorderLightZone::BottomCenter) {
+            let base = if matches!(
+                zone,
+                BorderLightZone::TopCenter | BorderLightZone::BottomCenter
+            ) {
                 vis.primary_color
             } else {
                 vis.accent_color
@@ -1180,26 +1193,20 @@ pub fn animate_clinical_chamber(
     let lum = progress.luminance_scale.clamp(0.0, 1.0);
     if let Some(clear) = clear_color.as_deref_mut() {
         clear.0 = match current {
-            SessionState::LockInSequence => {
-                lerp_color(
-                    Color::srgb(0.11, 0.13, 0.16),
-                    CONDITIONING_CLEAR_COLOR,
-                    progress.lock_in_progress,
-                )
-            }
+            SessionState::LockInSequence => lerp_color(
+                Color::srgb(0.11, 0.13, 0.16),
+                CONDITIONING_CLEAR_COLOR,
+                progress.lock_in_progress,
+            ),
             SessionState::ConditioningActive | SessionState::PausedSafeOverlay => {
                 lerp_color(Color::BLACK, CONDITIONING_CLEAR_COLOR, lum)
             }
-            SessionState::AwakeningSequence => {
-                lerp_color(
-                    CONDITIONING_CLEAR_COLOR,
-                    AFTERCARE_CLEAR_COLOR,
-                    progress.awakening_progress,
-                )
-            }
-            SessionState::SleepFadeOut => {
-                lerp_color(Color::BLACK, CONDITIONING_CLEAR_COLOR, lum)
-            }
+            SessionState::AwakeningSequence => lerp_color(
+                CONDITIONING_CLEAR_COLOR,
+                AFTERCARE_CLEAR_COLOR,
+                progress.awakening_progress,
+            ),
+            SessionState::SleepFadeOut => lerp_color(Color::BLACK, CONDITIONING_CLEAR_COLOR, lum),
             _ => clear.0,
         };
     }
@@ -1217,13 +1224,9 @@ pub fn animate_clinical_chamber(
             }
             SessionState::AwakeningSequence => {
                 let a = progress.awakening_progress;
-                light.illuminance =
-                    cfg.conditioning_illuminance + (cfg.awakening_illuminance - cfg.conditioning_illuminance) * a;
-                light.color = lerp_color(
-                    cfg.base_color,
-                    Color::srgb(1.0, 0.95, 0.86),
-                    a,
-                );
+                light.illuminance = cfg.conditioning_illuminance
+                    + (cfg.awakening_illuminance - cfg.conditioning_illuminance) * a;
+                light.color = lerp_color(cfg.base_color, Color::srgb(1.0, 0.95, 0.86), a);
             }
             SessionState::SleepFadeOut => {
                 light.illuminance = cfg.conditioning_illuminance * lum;
@@ -1279,8 +1282,9 @@ pub fn apply_unreliable_spatial_creep_and_hue_drift(
 
     if current == SessionState::ConditioningActive && reality_active && !dome_active {
         if gaze_centered {
-            anim_state.spatial_creep_m =
-                (anim_state.spatial_creep_m + SPATIAL_CREEP_SPEED_M_S * dt).min(MAX_SPATIAL_CREEP_M);
+            anim_state.spatial_creep_m = (anim_state.spatial_creep_m
+                + SPATIAL_CREEP_SPEED_M_S * dt)
+                .min(MAX_SPATIAL_CREEP_M);
         }
     } else {
         anim_state.spatial_creep_m = (anim_state.spatial_creep_m - 0.45 * dt).max(0.0);
@@ -1420,17 +1424,13 @@ pub fn apply_chamber_pacing_lighting(
         .unwrap_or(0.0);
     for (cfg, mut light) in &mut key_lights {
         light.color = tinted;
-        light.illuminance = cfg.conditioning_illuminance
-            * lum
-            * breath
-            * (1.0 + 0.25 * surge + frac_lift * 2.2);
+        light.illuminance =
+            cfg.conditioning_illuminance * lum * breath * (1.0 + 0.25 * surge + frac_lift * 2.2);
     }
 
     // Gently breathe chamber rib strips in audio-only sessions (video mode preserves edge-color accuracy).
     let is_video = media_session.as_ref().is_some_and(|m| m.kind.is_video());
-    if !is_video
-        && let Some(border) = border_colors.as_deref_mut()
-    {
+    if !is_video && let Some(border) = border_colors.as_deref_mut() {
         for zone in &mut border.target_zones {
             zone.red = (zone.red * breath + 0.40 * surge * lum).clamp(0.0, 1.0);
             zone.green = (zone.green * breath * (1.0 - 0.35 * surge)).clamp(0.0, 1.0);
@@ -1500,17 +1500,27 @@ mod tests {
         app.world_mut()
             .resource_mut::<bevy::state::state::NextState<SessionState>>()
             .set(SessionState::ConditioningActive);
-        app.world_mut().resource_mut::<UnreliableRealityState>().active = true;
-        app.world_mut().resource_mut::<ConditioningState>().shader_depth = 0.85;
+        app.world_mut()
+            .resource_mut::<UnreliableRealityState>()
+            .active = true;
+        app.world_mut()
+            .resource_mut::<ConditioningState>()
+            .shader_depth = 0.85;
         app.update();
         app.update();
 
         // Advance 40s (160 ticks * 0.25s) with centered gaze -> creep advances strictly <= 0.001 m/s.
-        let before = app.world().resource::<ChamberAnimationState>().spatial_creep_m;
+        let before = app
+            .world()
+            .resource::<ChamberAnimationState>()
+            .spatial_creep_m;
         for _ in 0..160 {
             app.update();
         }
-        let after_40s = app.world().resource::<ChamberAnimationState>().spatial_creep_m;
+        let after_40s = app
+            .world()
+            .resource::<ChamberAnimationState>()
+            .spatial_creep_m;
         assert!(after_40s > before + 0.02);
         assert!(
             (after_40s - before) / 40.0 <= 0.001,
@@ -1523,14 +1533,20 @@ mod tests {
             .unwrap()
             .translation
             .x;
-        assert!(wall_x > closed_pos.x, "left prop should creep inward toward +X");
+        assert!(
+            wall_x > closed_pos.x,
+            "left prop should creep inward toward +X"
+        );
 
         // Glance away -> spatial creep MUST pause completely (zero drift while looking sideways).
         app.world_mut().resource_mut::<GazeCaptureState>().zone = GazeZone::LookAway;
         for _ in 0..40 {
             app.update();
         }
-        let after_look_away = app.world().resource::<ChamberAnimationState>().spatial_creep_m;
+        let after_look_away = app
+            .world()
+            .resource::<ChamberAnimationState>()
+            .spatial_creep_m;
         assert!(
             (after_look_away - after_40s).abs() < 1e-6,
             "spatial creep must pause while gaze is off-center"
@@ -1541,8 +1557,14 @@ mod tests {
         for _ in 0..2000 {
             app.update();
         }
-        let max_creep = app.world().resource::<ChamberAnimationState>().spatial_creep_m;
-        assert!(max_creep <= 0.25, "spatial creep exceeded 0.25m cap: {max_creep}");
+        let max_creep = app
+            .world()
+            .resource::<ChamberAnimationState>()
+            .spatial_creep_m;
+        assert!(
+            max_creep <= 0.25,
+            "spatial creep exceeded 0.25m cap: {max_creep}"
+        );
 
         // Emergency Eject -> immediate snap back to 0.0 and original wall position!
         app.world_mut()
@@ -1550,7 +1572,9 @@ mod tests {
             .emergency_triggered = true;
         app.update();
         assert_eq!(
-            app.world().resource::<ChamberAnimationState>().spatial_creep_m,
+            app.world()
+                .resource::<ChamberAnimationState>()
+                .spatial_creep_m,
             0.0
         );
         assert_eq!(

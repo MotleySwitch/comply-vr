@@ -1,4 +1,4 @@
-﻿use bevy::camera::visibility::Visibility;
+use bevy::camera::visibility::Visibility;
 use bevy::color::Color;
 use bevy::ecs::message::MessageWriter;
 use bevy::ecs::query::{Changed, With};
@@ -110,10 +110,8 @@ pub fn handle_reception_wizard_navigation(
                     } else if wizard.current_step != prev {
                         step_changed = true;
                         reset_scroll = true;
-                        consent.status_message = Some(format!(
-                            "Viewing {}.",
-                            wizard.current_step.short_label()
-                        ));
+                        consent.status_message =
+                            Some(format!("Viewing {}.", wizard.current_step.short_label()));
                     }
                 }
             }
@@ -168,8 +166,8 @@ pub fn handle_reception_wizard_navigation(
         let ctrl_held = k.pressed(KeyCode::ControlLeft) || k.pressed(KeyCode::ControlRight);
         let alt_held = k.pressed(KeyCode::AltLeft) || k.pressed(KeyCode::AltRight);
         if !shift_held && !ctrl_held {
-            let next_pressed =
-                k.just_pressed(KeyCode::PageDown) || (alt_held && k.just_pressed(KeyCode::ArrowRight));
+            let next_pressed = k.just_pressed(KeyCode::PageDown)
+                || (alt_held && k.just_pressed(KeyCode::ArrowRight));
             let back_pressed =
                 k.just_pressed(KeyCode::PageUp) || (alt_held && k.just_pressed(KeyCode::ArrowLeft));
             if next_pressed && !back_pressed {
@@ -207,7 +205,11 @@ pub fn handle_reception_wizard_navigation(
 }
 
 fn set_display_and_vis(node: &mut Node, vis: &mut Visibility, visible: bool) {
-    let desired_display = if visible { Display::Flex } else { Display::None };
+    let desired_display = if visible {
+        Display::Flex
+    } else {
+        Display::None
+    };
     let desired_vis = if visible {
         Visibility::Inherited
     } else {
@@ -557,7 +559,11 @@ pub fn sync_reception_dossier_labels(
         "Tab B: Audio & Devices (Hum {} Â· Intiface {}{})",
         if hum_on { "On" } else { "Off" },
         if intiface_on { "On" } else { "Off" },
-        if photic_armed { " Â· Visor ARMED" } else { "" }
+        if photic_armed {
+            " Â· Visor ARMED"
+        } else {
+            ""
+        }
     );
 
     let is_painful = session_defaults.gaze_punishment == GazePunishmentMode::Painful;

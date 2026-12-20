@@ -9,7 +9,6 @@ use bevy::ui::{
     Node, UiRect, Val,
 };
 
-use crate::reception::types::{IntakeButtonAction, IntakeLabel, IntakeLobbyEntity};
 use crate::reception::layout::{
     KIOSK_ACCENT_STAMP, KIOSK_CHECKBOX_BG, KIOSK_INK_OK, KIOSK_INK_PRIMARY, KIOSK_INK_WARN,
     KIOSK_SAFEWORD_BG, KIOSK_SAFEWORD_BORDER, KIOSK_WAIVER_BG, KIOSK_WAIVER_BORDER,
@@ -17,6 +16,7 @@ use crate::reception::layout::{
     spawn_kiosk_heading, spawn_kiosk_styled_button,
 };
 use crate::reception::state::{ReceptionPainfulConsentGate, ReceptionTier3ConsentGate};
+use crate::reception::types::{IntakeButtonAction, IntakeLabel, IntakeLobbyEntity};
 
 /// Step 6: Session Dossier Review, PSE Tier & Conditional Consent Gates, & Chamber Entry Sign-Off.
 pub fn spawn_step_consent(commands: &mut Commands, parent: Entity) {

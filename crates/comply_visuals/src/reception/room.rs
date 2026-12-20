@@ -14,16 +14,16 @@ use bevy::pbr::{MeshMaterial3d, StandardMaterial};
 use bevy::time::Time;
 use bevy::transform::components::Transform;
 use comply_director::{
-    ENV_CLINICAL_CHAMBER, ENV_DOLLHOUSE_SALON, ENV_DRONE_HIVE, ENV_KENNEL_CAGE,
-    ENV_MASSAGE_PARLOR, ENV_MEDICAL_SUITE, ENV_MONOLITH_VOID, ENV_PADDED_CELL, ENV_RETRO_CRT_LAB,
+    ENV_CLINICAL_CHAMBER, ENV_DOLLHOUSE_SALON, ENV_DRONE_HIVE, ENV_KENNEL_CAGE, ENV_MASSAGE_PARLOR,
+    ENV_MEDICAL_SUITE, ENV_MONOLITH_VOID, ENV_PADDED_CELL, ENV_RETRO_CRT_LAB,
 };
-#[cfg(test)]
-use comply_xr::FocalAnchor;
 use comply_dsp::MicBreathSyncConfig;
 use comply_safety::{
     IntifaceConfig, IntifaceConnectionState, IntifaceStatusSnapshot, SessionDefaults,
     apply_saturated_red_guard,
 };
+#[cfg(test)]
+use comply_xr::FocalAnchor;
 use tracing::info;
 
 use crate::mesh_kit::{build_beveled_cuboid, build_contoured_cushion, merge_meshes};
@@ -392,13 +392,9 @@ pub fn spawn_reception_lounge(
             ] {
                 foliage_parts.push((
                     build_beveled_cuboid(Vec3::new(0.16, 0.56, 0.12), 0.03),
-                    Transform::from_xyz(side_x + dx, dy, -4.15 + dz)
-                        .with_rotation(bevy::math::Quat::from_euler(
-                            bevy::math::EulerRot::XYZ,
-                            rot_x,
-                            0.2,
-                            rot_z,
-                        )),
+                    Transform::from_xyz(side_x + dx, dy, -4.15 + dz).with_rotation(
+                        bevy::math::Quat::from_euler(bevy::math::EulerRot::XYZ, rot_x, 0.2, rot_z),
+                    ),
                 ));
             }
         }
@@ -634,7 +630,12 @@ pub fn animate_reception_lounge(
 
     let safe_rgb = apply_saturated_red_guard(state.current_transom_rgb);
     let transom_color = Color::srgba(safe_rgb[0], safe_rgb[1], safe_rgb[2], 0.86);
-    let transom_emissive = LinearRgba::new(safe_rgb[0] * 0.85, safe_rgb[1] * 0.85, safe_rgb[2] * 0.85, 1.0);
+    let transom_emissive = LinearRgba::new(
+        safe_rgb[0] * 0.85,
+        safe_rgb[1] * 0.85,
+        safe_rgb[2] * 0.85,
+        1.0,
+    );
 
     for mut light in &mut corridor_lights {
         light.color = Color::srgb(safe_rgb[0], safe_rgb[1], safe_rgb[2]);
@@ -755,7 +756,10 @@ mod tests {
         }
 
         let (tris, draws) = count_reception_triangles_and_draws(&mut app);
-        assert!(tris > 1_000, "Reception Lounge should build architectural geometry (tris={tris})");
+        assert!(
+            tris > 1_000,
+            "Reception Lounge should build architectural geometry (tris={tris})"
+        );
         assert!(
             tris <= RECEPTION_LOUNGE_TRIANGLE_BUDGET,
             "Reception Lounge tris ({tris}) exceeded budget ({RECEPTION_LOUNGE_TRIANGLE_BUDGET})"
@@ -838,7 +842,11 @@ mod tests {
                 (srgb.green * 1000.0).round() as i32,
                 (srgb.blue * 1000.0).round() as i32,
             );
-            assert!(seen.insert(key), "distinct transom tint expected for {}", env.id);
+            assert!(
+                seen.insert(key),
+                "distinct transom tint expected for {}",
+                env.id
+            );
         }
 
         let mut app = App::new();
@@ -862,11 +870,16 @@ mod tests {
         }
 
         // Switch selected chamber to Pet Play Kennel and enable Intiface + Mic -> transom & LEDs react.
-        app.world_mut().resource_mut::<SessionDefaults>().environment = ENV_KENNEL_CAGE.to_string();
+        app.world_mut()
+            .resource_mut::<SessionDefaults>()
+            .environment = ENV_KENNEL_CAGE.to_string();
         app.world_mut().resource_mut::<IntifaceConfig>().enabled = true;
-        app.world_mut().resource_mut::<IntifaceStatusSnapshot>().state =
-            IntifaceConnectionState::Connected;
-        app.world_mut().resource_mut::<MicBreathSyncConfig>().enabled = true;
+        app.world_mut()
+            .resource_mut::<IntifaceStatusSnapshot>()
+            .state = IntifaceConnectionState::Connected;
+        app.world_mut()
+            .resource_mut::<MicBreathSyncConfig>()
+            .enabled = true;
 
         for _ in 0..45 {
             app.world_mut()

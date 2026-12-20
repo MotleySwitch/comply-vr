@@ -327,7 +327,10 @@ pub fn enter_pause_overlay(
         Color::srgb(0.32, 0.24, 0.44),
         Some(PauseLabel::ExternalHaptics),
     );
-    if backend.as_deref().is_some_and(|b| *b == XrBackendMode::OpenXr) {
+    if backend
+        .as_deref()
+        .is_some_and(|b| *b == XrBackendMode::OpenXr)
+    {
         spawn_pause_button(
             &mut commands,
             row,
@@ -513,9 +516,7 @@ pub fn handle_pause_overlay_interactions(
                     // Handled by `handle_pause_photic_controls`.
                 }
                 PauseOverlayAction::ToggleExternalHapticsMute => {
-                    if intiface_enabled
-                        && let Some(writer) = intiface_ctrl.as_mut()
-                    {
+                    if intiface_enabled && let Some(writer) = intiface_ctrl.as_mut() {
                         writer.write(IntifaceControlEvent::ToggleSessionMute);
                     }
                 }
@@ -613,9 +614,7 @@ pub fn handle_pause_photic_controls(
                 }
             }
             PauseOverlayAction::TogglePhoticPeripheralBlock => {
-                if unlocked
-                    && let Some(cfg) = photic_cfg.as_deref_mut()
-                {
+                if unlocked && let Some(cfg) = photic_cfg.as_deref_mut() {
                     cfg.block_peripheral_vision = !cfg.block_peripheral_vision;
                     info!(
                         target: "comply::visuals",
@@ -625,9 +624,7 @@ pub fn handle_pause_photic_controls(
                 }
             }
             PauseOverlayAction::CyclePhoticVisorStyle => {
-                if unlocked
-                    && let Some(cfg) = photic_cfg.as_deref_mut()
-                {
+                if unlocked && let Some(cfg) = photic_cfg.as_deref_mut() {
                     cfg.visor_style = cfg.visor_style.next();
                     info!(
                         target: "comply::visuals",
@@ -637,16 +634,12 @@ pub fn handle_pause_photic_controls(
                 }
             }
             PauseOverlayAction::PhoticBrightnessDown => {
-                if unlocked
-                    && let Some(cfg) = photic_cfg.as_deref_mut()
-                {
+                if unlocked && let Some(cfg) = photic_cfg.as_deref_mut() {
                     cfg.step_brightness(-0.05);
                 }
             }
             PauseOverlayAction::PhoticBrightnessUp => {
-                if unlocked
-                    && let Some(cfg) = photic_cfg.as_deref_mut()
-                {
+                if unlocked && let Some(cfg) = photic_cfg.as_deref_mut() {
                     cfg.step_brightness(0.05);
                 }
             }
@@ -863,23 +856,28 @@ mod tests {
 
         let btn = app
             .world_mut()
-            .spawn((
-                PauseOverlayAction::CyclePhoticVisorStyle,
-                Interaction::None,
-            ))
+            .spawn((PauseOverlayAction::CyclePhoticVisorStyle, Interaction::None))
             .id();
         let lbl = app
             .world_mut()
             .spawn((PauseLabel::PhoticVisorStyle, Text::new("")))
             .id();
         app.update();
-        assert_eq!(app.world().entity(lbl).get::<Text>().unwrap().0, "Visor Style: Locked");
+        assert_eq!(
+            app.world().entity(lbl).get::<Text>().unwrap().0,
+            "Visor Style: Locked"
+        );
 
         // While locked, clicking CyclePhoticVisorStyle does not mutate visor_style.
-        *app.world_mut().entity_mut(btn).get_mut::<Interaction>().unwrap() = Interaction::Pressed;
+        *app.world_mut()
+            .entity_mut(btn)
+            .get_mut::<Interaction>()
+            .unwrap() = Interaction::Pressed;
         app.update();
         assert_eq!(
-            app.world().resource::<EntrainmentHeadsetConfig>().visor_style,
+            app.world()
+                .resource::<EntrainmentHeadsetConfig>()
+                .visor_style,
             EntrainmentVisorStyle::ClinicalVisor
         );
 
@@ -887,17 +885,25 @@ mod tests {
         app.world_mut()
             .resource_mut::<EntrainmentUnlockState>()
             .unlocked_for_session = true;
-        *app.world_mut().entity_mut(btn).get_mut::<Interaction>().unwrap() = Interaction::None;
+        *app.world_mut()
+            .entity_mut(btn)
+            .get_mut::<Interaction>()
+            .unwrap() = Interaction::None;
         app.update();
         assert_eq!(
             app.world().entity(lbl).get::<Text>().unwrap().0,
             "Visor Style: Clinical Visor"
         );
 
-        *app.world_mut().entity_mut(btn).get_mut::<Interaction>().unwrap() = Interaction::Pressed;
+        *app.world_mut()
+            .entity_mut(btn)
+            .get_mut::<Interaction>()
+            .unwrap() = Interaction::Pressed;
         app.update();
         assert_eq!(
-            app.world().resource::<EntrainmentHeadsetConfig>().visor_style,
+            app.world()
+                .resource::<EntrainmentHeadsetConfig>()
+                .visor_style,
             EntrainmentVisorStyle::GasMaskRespirator
         );
         assert_eq!(

@@ -327,9 +327,9 @@ pub fn update_cognitive_overload(
             .min(COGNITIVE_OVERLOAD_MAX_STEREO_ALPHA);
         let target_stereo = ceiling * (0.65 + 0.35 * depth) * lum;
         let alpha = (1.0 - (-dt / 0.65).exp()).clamp(0.0, 1.0);
-        state.stereo_blend_alpha =
-            (state.stereo_blend_alpha + (target_stereo - state.stereo_blend_alpha) * alpha)
-                .clamp(0.0, COGNITIVE_OVERLOAD_MAX_STEREO_ALPHA);
+        state.stereo_blend_alpha = (state.stereo_blend_alpha
+            + (target_stereo - state.stereo_blend_alpha) * alpha)
+            .clamp(0.0, COGNITIVE_OVERLOAD_MAX_STEREO_ALPHA);
     } else {
         state.stereo_blend_alpha = 0.0;
     }
@@ -357,7 +357,8 @@ pub fn update_cognitive_overload(
             PhotosensitivityTier::ExpandedHypno => 1.0,
         };
         let cap = COGNITIVE_OVERLOAD_MAX_DUAL_MANTRA_ALPHA * tier_scale;
-        state.left_mantra_alpha = (left_wave * cap * lum).clamp(0.0, COGNITIVE_OVERLOAD_MAX_DUAL_MANTRA_ALPHA);
+        state.left_mantra_alpha =
+            (left_wave * cap * lum).clamp(0.0, COGNITIVE_OVERLOAD_MAX_DUAL_MANTRA_ALPHA);
         state.right_mantra_alpha =
             (right_wave * cap * lum).clamp(0.0, COGNITIVE_OVERLOAD_MAX_DUAL_MANTRA_ALPHA);
     } else {
@@ -367,8 +368,9 @@ pub fn update_cognitive_overload(
 
     // 3. Smooth raised-cosine (`180–350 ms`) breath-trough single-word imprints (`Subtle` & `Intense`).
     state.imprint_cooldown_secs = (state.imprint_cooldown_secs - dt).max(0.0);
-    let entered_exhale_trough =
-        state.prev_breath_phase > 0.14 && breath_phase <= 0.14 && state.imprint_cooldown_secs <= 0.0;
+    let entered_exhale_trough = state.prev_breath_phase > 0.14
+        && breath_phase <= 0.14
+        && state.imprint_cooldown_secs <= 0.0;
     state.prev_breath_phase = breath_phase;
 
     if entered_exhale_trough && !state.imprint_active {
@@ -389,16 +391,18 @@ pub fn update_cognitive_overload(
 
     if state.imprint_active {
         state.imprint_elapsed_secs += dt;
-        let dur = state
-            .imprint_duration_secs
-            .clamp(COGNITIVE_OVERLOAD_MIN_IMPRINT_SECS, COGNITIVE_OVERLOAD_MAX_IMPRINT_SECS);
+        let dur = state.imprint_duration_secs.clamp(
+            COGNITIVE_OVERLOAD_MIN_IMPRINT_SECS,
+            COGNITIVE_OVERLOAD_MAX_IMPRINT_SECS,
+        );
         let u = state.imprint_elapsed_secs / dur;
         if u >= 1.0 {
             state.imprint_active = false;
             state.imprint_alpha = 0.0;
         } else {
             let env = CognitiveOverloadState::raised_cosine(u);
-            let ceiling = CognitiveOverloadState::imprint_contrast_ceiling(safety.photosensitivity_tier);
+            let ceiling =
+                CognitiveOverloadState::imprint_contrast_ceiling(safety.photosensitivity_tier);
             state.imprint_alpha = (env * ceiling * lum).clamp(0.0, ceiling);
         }
     } else {
@@ -417,10 +421,13 @@ mod tests {
     use std::time::Duration;
 
     #[test]
-    fn cognitive_overload_enforces_tier_ceilings_breath_imprint_envelope_and_0ms_emergency_cutoff() {
+    fn cognitive_overload_enforces_tier_ceilings_breath_imprint_envelope_and_0ms_emergency_cutoff()
+    {
         let mut app = App::new();
         app.insert_resource(ProfilePath(None))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(20)))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                20,
+            )))
             .init_resource::<LifecycleProgress>()
             .init_resource::<ConditioningState>()
             .init_resource::<CognitiveOverloadState>()
@@ -454,7 +461,12 @@ mod tests {
             assert_eq!(s.audio_dual_tap_level, 2);
             assert!(s.stereo_drift_enabled);
             assert!(s.dual_mantra_enabled);
-            assert!(s.stereo_blend_alpha <= CognitiveOverloadState::stereo_alpha_ceiling(PhotosensitivityTier::StrictSafe) + 1e-5);
+            assert!(
+                s.stereo_blend_alpha
+                    <= CognitiveOverloadState::stereo_alpha_ceiling(
+                        PhotosensitivityTier::StrictSafe
+                    ) + 1e-5
+            );
             assert!(s.right_mantra_alpha > s.left_mantra_alpha);
             assert!(s.right_mantra_alpha <= COGNITIVE_OVERLOAD_MAX_DUAL_MANTRA_ALPHA + 1e-5);
             assert_eq!(s.imprint_alpha, 0.0);

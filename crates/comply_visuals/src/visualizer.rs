@@ -119,8 +119,11 @@ impl VisualizerMode {
     pub fn from_name(name: &str) -> Option<Self> {
         match name.trim().to_ascii_lowercase().as_str() {
             "logarithmic_spiral" | "spiral" => Some(Self::LogarithmicSpiral),
-            "classic_spiral" | "classic_hypnotic_spiral" | "traditional_spiral"
-            | "archimedean_spiral" | "classic" => Some(Self::ClassicHypnoticSpiral),
+            "classic_spiral"
+            | "classic_hypnotic_spiral"
+            | "traditional_spiral"
+            | "archimedean_spiral"
+            | "classic" => Some(Self::ClassicHypnoticSpiral),
             "optical_pinwheel" | "pinwheel" | "hypno_wheel" | "vortex" => {
                 Some(Self::OpticalPinwheel)
             }
@@ -776,12 +779,16 @@ mod tests {
         app.update();
 
         // Request dangerously extreme parameters under StrictSafe + out-of-range visor distance.
-        app.world_mut().resource_mut::<VisualizerConfig>().requested_params = HypnoShaderParams {
+        app.world_mut()
+            .resource_mut::<VisualizerConfig>()
+            .requested_params = HypnoShaderParams {
             pulse_hz: 18.0,
             contrast_amp: 1.0,
             spiral_rad_s: 12.0,
         };
-        app.world_mut().resource_mut::<ComfortConfig>().visor_distance_m = 1.2;
+        app.world_mut()
+            .resource_mut::<ComfortConfig>()
+            .visor_distance_m = 1.2;
 
         // Spawn focal surface.
         let (surface_entity, hypno_handle, crt_handle) = {
@@ -928,7 +935,10 @@ mod tests {
         let mut pal = VisualizerPalette::ClinicalCyan;
         for expected in VisualizerPalette::ALL {
             assert_eq!(pal, expected);
-            assert_eq!(VisualizerPalette::from_name(expected.slug()), Some(expected));
+            assert_eq!(
+                VisualizerPalette::from_name(expected.slug()),
+                Some(expected)
+            );
             pal = pal.next();
         }
         assert_eq!(pal, VisualizerPalette::ClinicalCyan);
@@ -1037,7 +1047,10 @@ struct VertexOutput {
             ),
         ] {
             let preprocessed = raw
-                .replace("#import bevy_pbr::forward_io::VertexOutput", stub_vertex_output)
+                .replace(
+                    "#import bevy_pbr::forward_io::VertexOutput",
+                    stub_vertex_output,
+                )
                 .replace("#{MATERIAL_BIND_GROUP}", "0");
 
             let guard = device.push_error_scope(wgpu::ErrorFilter::Validation);

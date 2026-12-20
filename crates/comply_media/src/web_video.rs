@@ -30,8 +30,8 @@ mod imp {
     use wasm_bindgen::JsCast;
     use web_sys::{
         AnalyserNode, BiquadFilterNode, BiquadFilterType, CanvasRenderingContext2d, GainNode,
-        HtmlCanvasElement, HtmlElement, HtmlMediaElement, HtmlVideoElement, MediaElementAudioSourceNode,
-        Url,
+        HtmlCanvasElement, HtmlElement, HtmlMediaElement, HtmlVideoElement,
+        MediaElementAudioSourceNode, Url,
     };
     use web_time::{Duration, Instant};
 

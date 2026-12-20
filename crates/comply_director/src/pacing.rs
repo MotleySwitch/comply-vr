@@ -312,9 +312,7 @@ impl ConditioningState {
             self.trance_depth = (self.trance_depth + rise).clamp(0.0, 1.0);
 
             // Passive surrender gently drains diegetic resistance while deepening.
-            let drain = config.passive_resistance_drain_rate
-                * (0.45 + 0.55 * calm_quality)
-                * dt;
+            let drain = config.passive_resistance_drain_rate * (0.45 + 0.55 * calm_quality) * dt;
             self.diegetic_resistance = (self.diegetic_resistance - drain).clamp(0.0, 1.0);
         } else if calm_quality < 0.25 {
             // Moving actively or looking away eases trance depth gently without snapping.
@@ -351,7 +349,8 @@ impl ConditioningState {
         // 5. Progressively declutter peripheral telemetry HUD as trance deepens (`0.92 -> 0.10`).
         let desired_hud_opacity = lerp(0.92, 0.10, smoothstep(0.10, 0.85, self.trance_depth));
         let hud_alpha = (1.0 - (-dt / 2.0).exp()).clamp(0.0, 1.0);
-        self.telemetry_hud_opacity += (desired_hud_opacity - self.telemetry_hud_opacity) * hud_alpha;
+        self.telemetry_hud_opacity +=
+            (desired_hud_opacity - self.telemetry_hud_opacity) * hud_alpha;
     }
 
     /// Gently blends optional RAM-only microphone breath telemetry into [`Self::breath_phase`]
@@ -462,8 +461,7 @@ pub fn update_conditioning_pacing(
                 .max((frac.depth_floor_bonus * 0.90).clamp(0.0, 0.85));
         }
         conditioning.spiral_tempo_scale =
-            (conditioning.base_spiral_tempo_scale * frac.visualizer_velocity_mul)
-                .clamp(0.25, 1.45);
+            (conditioning.base_spiral_tempo_scale * frac.visualizer_velocity_mul).clamp(0.25, 1.45);
     }
     if let Some(nod) = nod_compliance.as_deref_mut()
         && nod.pending_depth_surge > 0.0
@@ -577,7 +575,8 @@ mod tests {
             state.shader_depth
         );
         assert!(
-            state.telemetry_hud_opacity < 0.25 && state.telemetry_hud_opacity < initial_hud_opacity - 0.65,
+            state.telemetry_hud_opacity < 0.25
+                && state.telemetry_hud_opacity < initial_hud_opacity - 0.65,
             "60s calm stillness must visibly declutter telemetry HUD, got {}",
             state.telemetry_hud_opacity
         );
@@ -611,7 +610,14 @@ mod tests {
 
         // Deepen for 30 seconds.
         for _ in 0..300 {
-            state.step(0.1, Some(0.35), &calm_xr, &audio, EndBehavior::Aftercare, &cfg);
+            state.step(
+                0.1,
+                Some(0.35),
+                &calm_xr,
+                &audio,
+                EndBehavior::Aftercare,
+                &cfg,
+            );
         }
         let peak_depth = state.trance_depth;
         let low_hud = state.telemetry_hud_opacity;
@@ -619,7 +625,14 @@ mod tests {
 
         // Look away & fidget for 15 seconds -> trance_depth gently eases down & HUD reappears.
         for _ in 0..150 {
-            state.step(0.1, Some(0.40), &restless_xr, &audio, EndBehavior::Aftercare, &cfg);
+            state.step(
+                0.1,
+                Some(0.40),
+                &restless_xr,
+                &audio,
+                EndBehavior::Aftercare,
+                &cfg,
+            );
         }
         assert!(state.trance_depth < peak_depth - 0.15);
         assert!(state.telemetry_hud_opacity > low_hud + 0.10);

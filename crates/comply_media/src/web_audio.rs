@@ -10,8 +10,8 @@ use wasm_bindgen::closure::Closure;
 use wasm_bindgen::{JsCast, JsValue};
 use web_sys::{
     AudioBuffer, AudioContext, AudioContextOptions, AudioContextState, AudioProcessingEvent,
-    AudioWorkletNode, AudioWorkletNodeOptions, Blob, BlobPropertyBag, GainNode, ScriptProcessorNode,
-    Url, VisibilityState,
+    AudioWorkletNode, AudioWorkletNodeOptions, Blob, BlobPropertyBag, GainNode,
+    ScriptProcessorNode, Url, VisibilityState,
 };
 
 use crate::audio_output::AudioOutputProcessor;
@@ -344,7 +344,9 @@ impl WebAudioOutputEngine {
                 *guard = Some(DecodedMemoryAudio {
                     generation,
                     autoplay,
-                    result: Err("Browser Web AudioContext unavailable for local decoding.".to_string()),
+                    result: Err(
+                        "Browser Web AudioContext unavailable for local decoding.".to_string()
+                    ),
                 });
             }
             return;
@@ -378,7 +380,9 @@ impl WebAudioOutputEngine {
                         } else {
                             let mut left = vec![0.0_f32; frames];
                             if let Err(err) = audio_buf.copy_from_channel(&mut left, 0) {
-                                Err(format!("Failed reading channel 0 from AudioBuffer: {err:?}"))
+                                Err(format!(
+                                    "Failed reading channel 0 from AudioBuffer: {err:?}"
+                                ))
                             } else if channels >= 2 {
                                 let mut right = vec![0.0_f32; frames];
                                 if audio_buf.copy_from_channel(&mut right, 1).is_ok() {
@@ -397,7 +401,9 @@ impl WebAudioOutputEngine {
                     }
                     Err(err) => Err(format!("Unexpected decodeAudioData result: {err:?}")),
                 },
-                Err(err) => Err(format!("Browser could not decode local audio file: {err:?}")),
+                Err(err) => Err(format!(
+                    "Browser could not decode local audio file: {err:?}"
+                )),
             };
 
             if let Ok(mut guard) = sink.lock() {
@@ -488,7 +494,11 @@ impl WebAudioOutputEngine {
 
         let js_samples = Float32Array::from(&self.scratch[..sample_count]);
         let msg = Object::new();
-        let _ = Reflect::set(&msg, &JsValue::from_str("type"), &JsValue::from_str("chunk"));
+        let _ = Reflect::set(
+            &msg,
+            &JsValue::from_str("type"),
+            &JsValue::from_str("chunk"),
+        );
         let _ = Reflect::set(&msg, &JsValue::from_str("samples"), &js_samples.into());
 
         if let Ok(port) = node.port() {

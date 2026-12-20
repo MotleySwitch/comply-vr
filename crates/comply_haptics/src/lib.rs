@@ -153,7 +153,10 @@ impl Plugin for ComplyHapticsPlugin {
                 PreUpdate,
                 handle_emergency_eject_haptics.after(ComplySet::SafetyWatchdog),
             )
-            .add_systems(OnEnter(SessionState::LockInSequence), on_enter_lock_in_haptics)
+            .add_systems(
+                OnEnter(SessionState::LockInSequence),
+                on_enter_lock_in_haptics,
+            )
             .add_systems(
                 OnEnter(SessionState::PausedSafeOverlay),
                 stop_all_haptics_immediately,
@@ -359,7 +362,8 @@ pub fn apply_gaze_punishment_to_intiface(
             if gp.looking_away && gp.punishment_level > 0.0 {
                 const PULSE_PERIOD_SECS: f32 = 0.25;
                 let pulse_on_secs = if gp.mode.is_painful() { 0.16 } else { 0.14 };
-                *aversive_phase_secs = (*aversive_phase_secs + dt_secs.max(0.0)) % PULSE_PERIOD_SECS;
+                *aversive_phase_secs =
+                    (*aversive_phase_secs + dt_secs.max(0.0)) % PULSE_PERIOD_SECS;
                 if *aversive_phase_secs < pulse_on_secs {
                     let level = gp.punishment_level.clamp(0.0, 1.0);
                     let pulse = if gp.mode.is_painful() {
@@ -1097,11 +1101,7 @@ fn drive_gaze_punishment_haptics(
         hstate.burst_timer_secs -= dt;
         if hstate.burst_timer_secs <= 0.0 {
             hstate.burst_on = !hstate.burst_on;
-            hstate.burst_timer_secs = if hstate.burst_on {
-                on_secs
-            } else {
-                off_secs
-            };
+            hstate.burst_timer_secs = if hstate.burst_on { on_secs } else { off_secs };
             if !hstate.burst_on {
                 router.stop_hand(HandSide::Left);
                 router.stop_hand(HandSide::Right);
@@ -1149,12 +1149,22 @@ fn drive_gaze_punishment_haptics(
     };
 
     router.dispatch(
-        HapticEvent::new(HapticChannel::LeftHand, base_amp * left_mul, freq_hz, pulse_ms)
-            .with_source(HapticSource::GazePunishment),
+        HapticEvent::new(
+            HapticChannel::LeftHand,
+            base_amp * left_mul,
+            freq_hz,
+            pulse_ms,
+        )
+        .with_source(HapticSource::GazePunishment),
     );
     router.dispatch(
-        HapticEvent::new(HapticChannel::RightHand, base_amp * right_mul, freq_hz, pulse_ms)
-            .with_source(HapticSource::GazePunishment),
+        HapticEvent::new(
+            HapticChannel::RightHand,
+            base_amp * right_mul,
+            freq_hz,
+            pulse_ms,
+        )
+        .with_source(HapticSource::GazePunishment),
     );
 }
 
@@ -1181,7 +1191,9 @@ mod tests {
     fn setup_haptics_test_app() -> (App, Arc<Mutex<RecordingSinkLog>>) {
         let mut app = App::new();
         app.insert_resource(ProfilePath(None))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                50,
+            )))
             .add_plugins((
                 TimePlugin,
                 StatesPlugin,
@@ -1211,8 +1223,9 @@ mod tests {
 
     fn transition_to_conditioning(app: &mut App) {
         transition_to_lock_in(app);
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::ConditioningActive));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::ConditioningActive,
+        ));
         app.update();
         app.update();
     }
@@ -1319,7 +1332,11 @@ mod tests {
         app.update();
         {
             let events = &log.lock().unwrap().events;
-            assert_eq!(events.len(), 1, "sub-bass onset should emit 1 rhythmic pulse");
+            assert_eq!(
+                events.len(),
+                1,
+                "sub-bass onset should emit 1 rhythmic pulse"
+            );
             assert_eq!(events[0].channel, HapticChannel::LeftHand);
         }
 
@@ -1328,9 +1345,7 @@ mod tests {
         assert_eq!(log.lock().unwrap().events.len(), 1);
 
         // Trigger virtual wrist-restraint pull tension on right hand + OverrideDenied + Sidecar cue.
-        app.world_mut()
-            .resource_mut::<AudioTelemetry>()
-            .sub_bass = 0.0;
+        app.world_mut().resource_mut::<AudioTelemetry>().sub_bass = 0.0;
         app.world_mut().write_message(RestraintPullTensionEvent {
             hand: HandSide::Right,
             tension: 0.80,
@@ -1371,19 +1386,24 @@ mod tests {
 
         // 1. Pause -> immediate stop_all() with 0ms residual vibration.
         let stops_before_pause = log.lock().unwrap().stop_all_count;
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::PausedSafeOverlay));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::PausedSafeOverlay,
+        ));
         app.update();
         app.update();
         {
             let guard = log.lock().unwrap();
-            assert!(!guard.currently_vibrating, "pause must halt vibration immediately");
+            assert!(
+                !guard.currently_vibrating,
+                "pause must halt vibration immediately"
+            );
             assert!(guard.stop_all_count > stops_before_pause);
         }
 
         // Resume conditioning and trigger another pulse.
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::ConditioningActive));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::ConditioningActive,
+        ));
         app.update();
         app.update();
         app.world_mut().write_message(CueHapticTriggerEvent {
@@ -1395,7 +1415,9 @@ mod tests {
 
         // 2. Hardware Safeword / EmergencyEjectEvent -> immediate PreUpdate stop_all() & lock!
         let stops_before_eject = log.lock().unwrap().stop_all_count;
-        app.world_mut().resource_mut::<XrHapticOutputQueue>().drain_all();
+        app.world_mut()
+            .resource_mut::<XrHapticOutputQueue>()
+            .drain_all();
         app.world_mut().write_message(EmergencyEjectEvent);
         // Also queue a simultaneous sidecar pulse on the exact same frame to prove preemption.
         app.world_mut().write_message(CueHapticTriggerEvent {
@@ -1420,24 +1442,36 @@ mod tests {
         // OpenXrHapticSink must have pushed hard Stop commands for both hands (zero residual pulses).
         let xr_cmds = app.world().resource::<XrHapticOutputQueue>().drain_all();
         assert!(
-            xr_cmds.iter().any(|c| matches!(c, XrHapticCommand::Stop { hand: HandSide::Left })),
+            xr_cmds.iter().any(|c| matches!(
+                c,
+                XrHapticCommand::Stop {
+                    hand: HandSide::Left
+                }
+            )),
             "expected Left hand Stop command on emergency eject"
         );
         assert!(
-            xr_cmds.iter().any(|c| matches!(c, XrHapticCommand::Stop { hand: HandSide::Right })),
+            xr_cmds.iter().any(|c| matches!(
+                c,
+                XrHapticCommand::Stop {
+                    hand: HandSide::Right
+                }
+            )),
             "expected Right hand Stop command on emergency eject"
         );
         assert!(
-            !xr_cmds.iter().any(|c| matches!(c, XrHapticCommand::Pulse { .. })),
+            !xr_cmds
+                .iter()
+                .any(|c| matches!(c, XrHapticCommand::Pulse { .. })),
             "no pulse may slip through after EmergencyEjectEvent"
         );
     }
 
     #[test]
     fn intiface_ecs_pipeline_drives_conditioning_and_halts_on_pause_sleep_and_safeword() {
+        use crate::intiface::tests::MockButtplugServer;
         use std::thread;
         use std::time::{Duration, Instant};
-        use crate::intiface::tests::MockButtplugServer;
 
         let server = MockButtplugServer::start();
         let (mut app, _log) = setup_haptics_test_app();
@@ -1498,8 +1532,9 @@ mod tests {
             .iter()
             .filter(|m| m.contains("StopAllDevices"))
             .count();
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::PausedSafeOverlay));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::PausedSafeOverlay,
+        ));
         app.update();
         app.update();
         thread::sleep(Duration::from_millis(60));
@@ -1514,8 +1549,9 @@ mod tests {
         );
 
         // Resume, then enter SleepFadeOut -> StopAllDevices.
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::ConditioningActive));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::ConditioningActive,
+        ));
         app.update();
         app.update();
         let stops_before_sleep = server
@@ -1710,7 +1746,8 @@ mod tests {
                 .iter()
                 .rev()
                 .find(|e| {
-                    e.source == HapticSource::GazePunishment && e.channel == HapticChannel::RightHand
+                    e.source == HapticSource::GazePunishment
+                        && e.channel == HapticChannel::RightHand
                 })
                 .expect("expected right-hand GazePunishment burst");
             assert!(right_ev.frequency_hz >= 180.0 && right_ev.frequency_hz <= 240.0);
@@ -1734,10 +1771,12 @@ mod tests {
         app.update();
         {
             let guard = log.lock().unwrap();
-            assert!(!guard
-                .events
-                .iter()
-                .any(|e| e.source == HapticSource::GazePunishment));
+            assert!(
+                !guard
+                    .events
+                    .iter()
+                    .any(|e| e.source == HapticSource::GazePunishment)
+            );
             assert!(guard.stop_hand_calls.contains(&HandSide::Left));
             assert!(guard.stop_hand_calls.contains(&HandSide::Right));
         }

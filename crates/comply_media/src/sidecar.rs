@@ -385,7 +385,10 @@ struct RawComplyCue {
 }
 
 /// Parses a `.comply.toml` choreography document into a sorted [`CueTimeline`].
-pub fn parse_comply_toml(content: &str, source_path: Option<PathBuf>) -> Result<CueTimeline, String> {
+pub fn parse_comply_toml(
+    content: &str,
+    source_path: Option<PathBuf>,
+) -> Result<CueTimeline, String> {
     let raw: RawComplyToml =
         toml::from_str(content).map_err(|e| format!("TOML syntax error: {e}"))?;
 
@@ -396,11 +399,7 @@ pub fn parse_comply_toml(content: &str, source_path: Option<PathBuf>) -> Result<
             .primary_color
             .as_deref()
             .and_then(parse_hex_rgb),
-        accent_color: raw
-            .defaults
-            .accent_color
-            .as_deref()
-            .and_then(parse_hex_rgb),
+        accent_color: raw.defaults.accent_color.as_deref().and_then(parse_hex_rgb),
         ambient_hum_gain: raw
             .defaults
             .ambient_hum_gain
@@ -417,7 +416,10 @@ pub fn parse_comply_toml(content: &str, source_path: Option<PathBuf>) -> Result<
             time_sec: c.time_sec,
             end_time_sec: c.end_time_sec.filter(|e| e.is_finite() && *e >= c.time_sec),
             phase: c.phase,
-            text: c.text.map(|t| t.trim().to_string()).filter(|t| !t.is_empty()),
+            text: c
+                .text
+                .map(|t| t.trim().to_string())
+                .filter(|t| !t.is_empty()),
             text_style: c.text_style,
             primary_color: c.primary_color.as_deref().and_then(parse_hex_rgb),
             accent_color: c.accent_color.as_deref().and_then(parse_hex_rgb),
@@ -488,7 +490,8 @@ pub fn parse_srt(content: &str, source_path: Option<PathBuf>) -> CueTimeline {
         let (Some(start_raw), Some(end_raw)) = (ts.next(), ts.next()) else {
             continue;
         };
-        let (Some(start), Some(end)) = (parse_srt_timestamp(start_raw), parse_srt_timestamp(end_raw))
+        let (Some(start), Some(end)) =
+            (parse_srt_timestamp(start_raw), parse_srt_timestamp(end_raw))
         else {
             continue;
         };
@@ -662,10 +665,14 @@ haptic_pulse = { intensity = 0.35, duration_ms = 600 }
         assert_eq!(srt.cues.len(), 2);
         assert!((srt.cues[0].time_sec - 2.5).abs() < 1e-6);
         assert!((srt.cues[0].end_time_sec.unwrap() - 6.0).abs() < 1e-6);
-        assert_eq!(srt.cues[0].text.as_deref(), Some("Breathe deeply\nand let go."));
+        assert_eq!(
+            srt.cues[0].text.as_deref(),
+            Some("Breathe deeply\nand let go.")
+        );
 
         // 3. Parse .lrc with multi-timestamp line
-        let lrc_doc = "[ti:Calm Drift]\n[00:10.50][01:05.00]Sink deeper now\n[00:25.00]Everything softens\n";
+        let lrc_doc =
+            "[ti:Calm Drift]\n[00:10.50][01:05.00]Sink deeper now\n[00:25.00]Everything softens\n";
         let lrc = parse_lrc(lrc_doc, None);
         assert_eq!(lrc.kind, SidecarKind::Lrc);
         assert_eq!(lrc.title.as_deref(), Some("Calm Drift"));

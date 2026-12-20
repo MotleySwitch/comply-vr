@@ -22,20 +22,20 @@ use bevy::time::{TimePlugin, TimeUpdateStrategy};
 use bevy::transform::components::Transform;
 use bevy::ui::widget::{Button, Text};
 use bevy::ui::{ComputedNode, Display, Interaction, Node, ScrollPosition, UiGlobalTransform};
-use comply_director::{
-    BUILTIN_ENVIRONMENTS, ComplyDirectorPlugin, SessionMediaMode, SessionState,
-};
+use comply_director::{BUILTIN_ENVIRONMENTS, ComplyDirectorPlugin, SessionMediaMode, SessionState};
 use comply_dsp::{ChamberAmbienceConfig, ChamberSfxEvent, ChamberSfxKind, MicBreathSyncConfig};
 use comply_media::{LoadMediaCommand, MediaSessionHandle, MediaTransportCommand};
 use comply_safety::{
-    ComplySafetyPlugin, ComfortConfig, EntrainmentHeadsetConfig, EntrainmentUnlockState,
+    ComfortConfig, ComplySafetyPlugin, EntrainmentHeadsetConfig, EntrainmentUnlockState,
     GazePunishmentMode, IntifaceConfig, IntifaceControlEvent, PhotosensitivityTier, ProfilePath,
     SafetyConfig, SessionDefaults, StereoDesktopMode,
 };
 use comply_xr::{ComplyXrPlugin, HandSide, PostureCalibration, XrInputSnapshot};
 use tempfile::tempdir;
 
-use crate::conditioning_stage::{enter_conditioning_visualizer_view, exit_conditioning_visualizer_view};
+use crate::conditioning_stage::{
+    enter_conditioning_visualizer_view, exit_conditioning_visualizer_view,
+};
 use crate::file_browser::{BrowserEntryKind, LocalFileBrowserState, NativeFilePickerState};
 use crate::reception::cli_export::CliClipboardSink;
 use crate::reception::handlers::{
@@ -45,11 +45,13 @@ use crate::reception::layout::{KIOSK_ACCENT_STAMP, KIOSK_FIELD_BG};
 use crate::reception::lobby::{
     enter_intake_lobby, exit_intake_lobby, handle_intake_armrest_alignment,
     handle_intake_copy_cli_arguments, handle_intake_form_sections_and_readiness,
-    handle_intake_lobby_interactions, handle_intake_lobby_scroll,
-    handle_intake_mic_breath_toggle, handle_intake_photic_controls, poll_native_file_picker,
-    refresh_intake_intiface_labels, refresh_intake_lobby_labels, refresh_intake_photic_labels,
+    handle_intake_lobby_interactions, handle_intake_lobby_scroll, handle_intake_mic_breath_toggle,
+    handle_intake_photic_controls, poll_native_file_picker, refresh_intake_intiface_labels,
+    refresh_intake_lobby_labels, refresh_intake_photic_labels,
 };
-use crate::reception::room::{RECEPTION_KIOSK_CENTER, ReceptionLoungeState, animate_reception_lounge};
+use crate::reception::room::{
+    RECEPTION_KIOSK_CENTER, ReceptionLoungeState, animate_reception_lounge,
+};
 use crate::reception::state::{
     ModulesTab, ReceptionLocalMediaPanel, ReceptionModulesTabPane, ReceptionPainfulConsentGate,
     ReceptionStep, ReceptionStepBody, ReceptionTier3ConsentGate, ReceptionVideoFormatBlock,
@@ -61,6 +63,7 @@ use crate::reception::types::{
     compute_button_interaction_color,
 };
 use crate::stereo_compositor::remap_window_cursor_to_stereo_ui;
+use crate::video::YuvVideoMaterial;
 use crate::video_projection::VideoProjectionConfig;
 use crate::visualizer::{
     CrtOscilloscopeMaterial, HypnoVisualizerMaterial, VisualizerConfig, VisualizerMode,
@@ -69,7 +72,6 @@ use crate::vr_world_ui::{
     VR_UI_PANEL_HEIGHT_M, VR_UI_PANEL_WIDTH_M, VR_UI_TEX_HEIGHT, VR_UI_TEX_WIDTH,
     intersect_ray_with_ui_panel,
 };
-use crate::video::YuvVideoMaterial;
 
 fn click_button(app: &mut App, target: IntakeButtonAction) {
     let entity = app
@@ -204,7 +206,9 @@ fn strict_linear_step_progression_prevents_skipping_ahead_and_allows_back_review
 
     // Only SignOff step body is Flex + Inherited; all others are None + Hidden.
     {
-        let mut q = app.world_mut().query::<(&ReceptionStepBody, &Node, &Visibility)>();
+        let mut q = app
+            .world_mut()
+            .query::<(&ReceptionStepBody, &Node, &Visibility)>();
         for (body, node, vis) in q.iter(app.world()) {
             if body.0 == ReceptionStep::SignOff {
                 assert_eq!(node.display, Display::Flex);
@@ -334,7 +338,11 @@ fn step_fit_automatically_shows_and_hides_3d_armrest_ghost_previews() {
     click_button(&mut app, IntakeButtonAction::ToggleElasticRestraintHaptics);
     click_button(&mut app, IntakeButtonAction::CycleStereoDesktopMode);
     assert!((app.world().resource::<ComfortConfig>().armrest_half_width_m - 0.46).abs() < 1e-4);
-    assert!(!app.world().resource::<ComfortConfig>().enable_elastic_restraint_haptics);
+    assert!(
+        !app.world()
+            .resource::<ComfortConfig>()
+            .enable_elastic_restraint_haptics
+    );
     assert_eq!(
         app.world().resource::<ComfortConfig>().stereo_desktop_mode,
         StereoDesktopMode::FullSbs
@@ -392,7 +400,8 @@ fn step_modules_tabs_toggle_protocols_audio_intiface_and_photic_hold_unlock() {
     );
     assert!(label_text(&mut app, IntakeLabel::WizardModulesTabProtocols).contains("2 Active"));
     assert!(
-        label_text(&mut app, IntakeLabel::StepModulesPainfulNote).contains("PAINFUL HARSH AVERSION")
+        label_text(&mut app, IntakeLabel::StepModulesPainfulNote)
+            .contains("PAINFUL HARSH AVERSION")
     );
 
     click_button(&mut app, IntakeButtonAction::WizardSelectModulesTab(1));
@@ -461,17 +470,23 @@ fn step_modules_tabs_toggle_protocols_audio_intiface_and_photic_hold_unlock() {
             .block_peripheral_vision
     );
     assert_eq!(
-        app.world().resource::<EntrainmentHeadsetConfig>().visor_style,
+        app.world()
+            .resource::<EntrainmentHeadsetConfig>()
+            .visor_style,
         comply_safety::EntrainmentVisorStyle::ClinicalVisor
     );
     click_button(&mut app, IntakeButtonAction::CyclePhoticVisorStyle);
     assert_eq!(
-        app.world().resource::<EntrainmentHeadsetConfig>().visor_style,
+        app.world()
+            .resource::<EntrainmentHeadsetConfig>()
+            .visor_style,
         comply_safety::EntrainmentVisorStyle::GasMaskRespirator
     );
     click_button(&mut app, IntakeButtonAction::CyclePhoticVisorStyle);
     assert_eq!(
-        app.world().resource::<EntrainmentHeadsetConfig>().visor_style,
+        app.world()
+            .resource::<EntrainmentHeadsetConfig>()
+            .visor_style,
         comply_safety::EntrainmentVisorStyle::ClinicalVisor
     );
 }
@@ -713,59 +728,82 @@ fn vr_laser_and_sbs_stereo_cursor_click_every_reception_wizard_step_cleanly() {
     assert!(left_ui.x <= VR_UI_TEX_WIDTH as f32 && left_ui.y <= VR_UI_TEX_HEIGHT as f32);
 
     // 3. Helper asserting an entity lies strictly under an active (Visible) ReceptionStepBody.
-    let assert_control_under_step = |app: &mut App, action: IntakeButtonAction, expected_step: ReceptionStep| {
-        let btn_entity = app
-            .world_mut()
-            .query::<(Entity, &IntakeButtonAction)>()
-            .iter(app.world())
-            .find_map(|(e, a)| (*a == action).then_some(e))
-            .unwrap_or_else(|| panic!("Action {action:?} missing"));
+    let assert_control_under_step =
+        |app: &mut App, action: IntakeButtonAction, expected_step: ReceptionStep| {
+            let btn_entity = app
+                .world_mut()
+                .query::<(Entity, &IntakeButtonAction)>()
+                .iter(app.world())
+                .find_map(|(e, a)| (*a == action).then_some(e))
+                .unwrap_or_else(|| panic!("Action {action:?} missing"));
 
-        let mut cursor = btn_entity;
-        let mut found_step = None;
-        for _ in 0..8 {
-            if let Some(step_body) = app
-                .world()
-                .entity(cursor)
-                .get::<ReceptionStepBody>()
-                .copied()
-            {
-                found_step = Some(step_body.0);
-                break;
+            let mut cursor = btn_entity;
+            let mut found_step = None;
+            for _ in 0..8 {
+                if let Some(step_body) = app
+                    .world()
+                    .entity(cursor)
+                    .get::<ReceptionStepBody>()
+                    .copied()
+                {
+                    found_step = Some(step_body.0);
+                    break;
+                }
+                if let Some(parent) = app.world().entity(cursor).get::<ChildOf>() {
+                    cursor = parent.parent();
+                } else {
+                    break;
+                }
             }
-            if let Some(parent) = app.world().entity(cursor).get::<ChildOf>() {
-                cursor = parent.parent();
-            } else {
-                break;
-            }
-        }
-        assert_eq!(found_step, Some(expected_step));
+            assert_eq!(found_step, Some(expected_step));
 
-        let mut vis_q = app
-            .world_mut()
-            .query::<(&ReceptionStepBody, &Visibility)>();
-        for (body, vis) in vis_q.iter(app.world()) {
-            let expected_vis = if body.0 == expected_step {
-                Visibility::Inherited
-            } else {
-                Visibility::Hidden
-            };
-            assert_eq!(*vis, expected_vis);
-        }
-    };
+            let mut vis_q = app.world_mut().query::<(&ReceptionStepBody, &Visibility)>();
+            for (body, vis) in vis_q.iter(app.world()) {
+                let expected_vis = if body.0 == expected_step {
+                    Visibility::Inherited
+                } else {
+                    Visibility::Hidden
+                };
+                assert_eq!(*vis, expected_vis);
+            }
+        };
 
     // Walk every step and verify key interactive controls are active ONLY on their active step.
-    assert_control_under_step(&mut app, IntakeButtonAction::CycleSessionDesignation, ReceptionStep::Welcome);
+    assert_control_under_step(
+        &mut app,
+        IntakeButtonAction::CycleSessionDesignation,
+        ReceptionStep::Welcome,
+    );
     click_button(&mut app, IntakeButtonAction::WizardNext);
-    assert_control_under_step(&mut app, IntakeButtonAction::WizardSelectLocalMedia, ReceptionStep::Media);
+    assert_control_under_step(
+        &mut app,
+        IntakeButtonAction::WizardSelectLocalMedia,
+        ReceptionStep::Media,
+    );
     click_button(&mut app, IntakeButtonAction::WizardNext);
-    assert_control_under_step(&mut app, IntakeButtonAction::SelectEnvironment(0), ReceptionStep::Chamber);
+    assert_control_under_step(
+        &mut app,
+        IntakeButtonAction::SelectEnvironment(0),
+        ReceptionStep::Chamber,
+    );
     click_button(&mut app, IntakeButtonAction::WizardNext);
-    assert_control_under_step(&mut app, IntakeButtonAction::ArmrestWidthUp, ReceptionStep::ChairFit);
+    assert_control_under_step(
+        &mut app,
+        IntakeButtonAction::ArmrestWidthUp,
+        ReceptionStep::ChairFit,
+    );
     click_button(&mut app, IntakeButtonAction::WizardNext);
-    assert_control_under_step(&mut app, IntakeButtonAction::CycleFocusLock, ReceptionStep::ModulesAndGear);
+    assert_control_under_step(
+        &mut app,
+        IntakeButtonAction::CycleFocusLock,
+        ReceptionStep::ModulesAndGear,
+    );
     click_button(&mut app, IntakeButtonAction::WizardNext);
-    assert_control_under_step(&mut app, IntakeButtonAction::ConfirmConsentAndStart, ReceptionStep::SignOff);
+    assert_control_under_step(
+        &mut app,
+        IntakeButtonAction::ConfirmConsentAndStart,
+        ReceptionStep::SignOff,
+    );
 }
 
 #[test]
@@ -857,7 +895,10 @@ fn intake_lobby_auto_detects_vr180_sbs_and_supports_manual_override() {
             proj.spec.projection,
             comply_media::VideoProjectionMode::Dome180
         );
-        assert_eq!(proj.spec.stereo, comply_media::VideoStereoLayout::SideBySide);
+        assert_eq!(
+            proj.spec.stereo,
+            comply_media::VideoStereoLayout::SideBySide
+        );
     }
 
     click_button(&mut app, IntakeButtonAction::CycleVideoProjection);
@@ -878,7 +919,10 @@ fn intake_lobby_auto_detects_vr180_sbs_and_supports_manual_override() {
     {
         let amb = app.world().resource::<ChamberAmbienceConfig>();
         assert_eq!(amb.noise_mode, comply_dsp::NoiseBedMode::Pink);
-        assert_eq!(amb.binaural_preset, comply_dsp::BinauralBeatPreset::Alpha10Hz);
+        assert_eq!(
+            amb.binaural_preset,
+            comply_dsp::BinauralBeatPreset::Alpha10Hz
+        );
         assert!((amb.synth_gain - 0.25).abs() < 1e-4);
     }
 }
@@ -910,9 +954,7 @@ fn sbs_mode_disables_native_os_file_picker_and_cycles_stereo_modes() {
         "Expected helpful SBS guard message, got: {status}"
     );
     assert!(
-        !app.world()
-            .resource::<NativeFilePickerState>()
-            .is_open(),
+        !app.world().resource::<NativeFilePickerState>().is_open(),
         "OS file dialog must not spawn in SBS 3D mode"
     );
 }
@@ -940,7 +982,11 @@ fn intake_lobby_scroll_handles_mouse_wheel_keyboard_buttons_and_clamping() {
         .id();
     let down_btn = app
         .world_mut()
-        .spawn((Button, IntakeButtonAction::ScrollSettingsDown, Interaction::None))
+        .spawn((
+            Button,
+            IntakeButtonAction::ScrollSettingsDown,
+            Interaction::None,
+        ))
         .id();
 
     app.world_mut().write_message(MouseWheel {
@@ -988,7 +1034,10 @@ fn intake_lobby_scroll_handles_mouse_wheel_keyboard_buttons_and_clamping() {
         .get::<ScrollPosition>()
         .unwrap()
         .y;
-    assert!((y_max - 420.0).abs() < 1e-3, "expected clamp at 420px, got {y_max}");
+    assert!(
+        (y_max - 420.0).abs() < 1e-3,
+        "expected clamp at 420px, got {y_max}"
+    );
 
     app.world_mut().write_message(MouseWheel {
         unit: MouseScrollUnit::Pixel,
@@ -1058,7 +1107,10 @@ fn intake_armrest_alignment_supports_manual_tune_timed_capture_dual_grip_and_cle
         .query::<&ArmrestGhostPreview>()
         .iter(app.world())
         .count();
-    assert_eq!(ghost_count, 2, "Expected left & right ArmrestGhostPreview entities");
+    assert_eq!(
+        ghost_count, 2,
+        "Expected left & right ArmrestGhostPreview entities"
+    );
 
     click_button(&mut app, IntakeButtonAction::ArmrestWidthUp);
     click_button(&mut app, IntakeButtonAction::ArmrestHeightUp);
@@ -1068,14 +1120,22 @@ fn intake_armrest_alignment_supports_manual_tune_timed_capture_dual_grip_and_cle
         assert!((comfort.armrest_half_width_m - 0.46).abs() < 1e-4);
         assert!((comfort.armrest_height_m - 0.765).abs() < 1e-4);
         assert!((comfort.armrest_forward_z_m - (-0.36)).abs() < 1e-4);
-        assert!(app.world().resource::<ArmrestCalibrationState>().show_preview);
+        assert!(
+            app.world()
+                .resource::<ArmrestCalibrationState>()
+                .show_preview
+        );
     }
     {
         let mut q = app
             .world_mut()
             .query::<(&ArmrestGhostPreview, &Transform, &Visibility)>();
         for (ghost, tf, vis) in q.iter(app.world()) {
-            let sx = if ghost.side == HandSide::Left { -1.0 } else { 1.0 };
+            let sx = if ghost.side == HandSide::Left {
+                -1.0
+            } else {
+                1.0
+            };
             assert_eq!(*vis, Visibility::Visible);
             assert!((tf.translation.x - sx * 0.46).abs() < 1e-4);
             assert!((tf.translation.y - 0.765).abs() < 1e-4);
@@ -1110,7 +1170,10 @@ fn intake_armrest_alignment_supports_manual_tune_timed_capture_dual_grip_and_cle
     }
     {
         let cal = app.world().resource::<ArmrestCalibrationState>();
-        assert!(cal.countdown_secs.is_none(), "Countdown should finish after 2.5s");
+        assert!(
+            cal.countdown_secs.is_none(),
+            "Countdown should finish after 2.5s"
+        );
         let comfort = app.world().resource::<ComfortConfig>();
         assert!((comfort.armrest_half_width_m - 0.56).abs() < 1e-3);
         assert!((comfort.armrest_height_m - 0.624).abs() < 1e-3);
@@ -1137,16 +1200,20 @@ fn intake_armrest_alignment_supports_manual_tune_timed_capture_dual_grip_and_cle
     }
     {
         let cal = app.world().resource::<ArmrestCalibrationState>();
-        assert!(cal.dual_grip_latched, "Dual-grip capture should latch after 0.6s");
+        assert!(
+            cal.dual_grip_latched,
+            "Dual-grip capture should latch after 0.6s"
+        );
         let comfort = app.world().resource::<ComfortConfig>();
         assert!((comfort.armrest_half_width_m - 0.36).abs() < 1e-3);
         assert!((comfort.armrest_height_m - (0.86 - 0.018 - 0.038)).abs() < 1e-3);
         assert!((comfort.armrest_forward_z_m - (-0.50 + 0.105)).abs() < 1e-3);
     }
 
-    app.world_mut().write_message(comply_director::RequestSessionTransition::to(
-        SessionState::LockInSequence,
-    ));
+    app.world_mut()
+        .write_message(comply_director::RequestSessionTransition::to(
+            SessionState::LockInSequence,
+        ));
     app.update();
     app.update();
     let remaining_ghosts = app
@@ -1154,7 +1221,10 @@ fn intake_armrest_alignment_supports_manual_tune_timed_capture_dual_grip_and_cle
         .query::<&ArmrestGhostPreview>()
         .iter(app.world())
         .count();
-    assert_eq!(remaining_ghosts, 0, "ArmrestGhostPreview must despawn on lobby exit");
+    assert_eq!(
+        remaining_ghosts, 0,
+        "ArmrestGhostPreview must despawn on lobby exit"
+    );
 }
 
 #[test]
@@ -1248,7 +1318,10 @@ fn intake_form_contrast_collapsible_sections_readiness_checklist_and_clean_exit(
         .query::<&IntakeLobbyEntity>()
         .iter(app.world())
         .count();
-    assert_eq!(leaked, 0, "All IntakeLobbyEntity nodes must despawn cleanly on start");
+    assert_eq!(
+        leaked, 0,
+        "All IntakeLobbyEntity nodes must despawn cleanly on start"
+    );
 }
 
 #[test]
@@ -1259,7 +1332,9 @@ fn open_ended_no_media_session_starts_clears_media_respects_tier3_and_spawns_vis
 
     let mut app = App::new();
     app.insert_resource(ProfilePath(None))
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            50,
+        )))
         .init_resource::<ButtonInput<KeyCode>>()
         .init_resource::<ButtonInput<MouseButton>>()
         .init_resource::<AccumulatedMouseMotion>()
@@ -1317,9 +1392,19 @@ fn open_ended_no_media_session_starts_clears_media_respects_tier3_and_spawns_vis
     app.update();
 
     click_button(&mut app, IntakeButtonAction::BrowserRow(0));
-    assert!(app.world().resource::<LocalFileBrowserState>().selected_file.is_some());
+    assert!(
+        app.world()
+            .resource::<LocalFileBrowserState>()
+            .selected_file
+            .is_some()
+    );
     click_button(&mut app, IntakeButtonAction::ClearSelectedMedia);
-    assert_eq!(app.world().resource::<LocalFileBrowserState>().selected_file, None);
+    assert_eq!(
+        app.world()
+            .resource::<LocalFileBrowserState>()
+            .selected_file,
+        None
+    );
 
     click_button(&mut app, IntakeButtonAction::CyclePhotosensitivityTier);
     click_button(&mut app, IntakeButtonAction::CyclePhotosensitivityTier);
@@ -1430,7 +1515,10 @@ fn in_memory_audio_and_manual_sidecar_start_session_and_clear_cleanly() {
         comply_media::SidecarKind::Srt
     );
     assert_eq!(
-        app.world().resource::<comply_media::CueTimeline>().cues.len(),
+        app.world()
+            .resource::<comply_media::CueTimeline>()
+            .cues
+            .len(),
         1
     );
 }
@@ -1439,7 +1527,9 @@ fn in_memory_audio_and_manual_sidecar_start_session_and_clear_cleanly() {
 fn web_video_selection_auto_detects_projection_starts_video_and_restores_visualizer_after_unload() {
     let mut app = App::new();
     app.insert_resource(ProfilePath(None))
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            50,
+        )))
         .init_resource::<ButtonInput<KeyCode>>()
         .init_resource::<ButtonInput<MouseButton>>()
         .init_resource::<AccumulatedMouseMotion>()
@@ -1505,7 +1595,10 @@ fn web_video_selection_auto_detects_projection_starts_video_and_restores_visuali
             .apply_picked_file(crate::file_browser::PickedLocalFile::WebVideo { name });
     }
     assert_eq!(
-        app.world().resource::<VideoProjectionConfig>().spec.projection,
+        app.world()
+            .resource::<VideoProjectionConfig>()
+            .spec
+            .projection,
         comply_media::VideoProjectionMode::Dome180
     );
     assert_eq!(
@@ -1536,8 +1629,7 @@ fn web_video_selection_auto_detects_projection_starts_video_and_restores_visuali
         1
     );
 
-    app.world_mut()
-        .write_message(MediaTransportCommand::Unload);
+    app.world_mut().write_message(MediaTransportCommand::Unload);
     app.world_mut()
         .write_message(comply_director::RequestSessionTransition::to(
             SessionState::PausedSafeOverlay,

@@ -249,7 +249,12 @@ pub fn update_fractionation_engine(
 
     let u = (frac.phase_elapsed_secs / frac.phase_duration_secs.max(0.5)).clamp(0.0, 1.0);
     let (peak_lift, peak_vel, inward_pull, peak_tunnel) = match defaults.fractionation {
-        FractionationMode::Intense => (0.40_f32, 1.32_f32, FRACTIONATION_MAX_INWARD_PULL_M, 0.18_f32),
+        FractionationMode::Intense => (
+            0.40_f32,
+            1.32_f32,
+            FRACTIONATION_MAX_INWARD_PULL_M,
+            0.18_f32,
+        ),
         FractionationMode::Gentle => (0.25_f32, 1.20_f32, -0.10_f32, 0.10_f32),
         FractionationMode::Off => (0.0, 1.0, 0.0, 0.0),
     };
@@ -373,8 +378,14 @@ mod tests {
                 FractionationPhase::Cruise,
             ]
         );
-        assert!(saw_surface_lift, "Surfacing must smoothly lift chamber lighting");
-        assert!(saw_inward_pull, "Drop/DeepFlood must draw focal convergence inward");
+        assert!(
+            saw_surface_lift,
+            "Surfacing must smoothly lift chamber lighting"
+        );
+        assert!(
+            saw_inward_pull,
+            "Drop/DeepFlood must draw focal convergence inward"
+        );
         {
             let f = app.world().resource::<FractionationState>();
             assert_eq!(f.completed_cycles, 1);
@@ -387,9 +398,14 @@ mod tests {
             .luminance_scale = 0.70;
         app.update();
         assert!(!app.world().resource::<FractionationState>().active);
-        assert_eq!(app.world().resource::<FractionationState>().lighting_lift, 0.0);
         assert_eq!(
-            app.world().resource::<FractionationState>().focal_pull_offset_m,
+            app.world().resource::<FractionationState>().lighting_lift,
+            0.0
+        );
+        assert_eq!(
+            app.world()
+                .resource::<FractionationState>()
+                .focal_pull_offset_m,
             0.0
         );
 

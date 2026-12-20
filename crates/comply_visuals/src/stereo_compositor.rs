@@ -14,9 +14,7 @@ use bevy::ecs::query::{With, Without};
 use bevy::ecs::resource::Resource;
 use bevy::ecs::schedule::IntoScheduleConfigs;
 use bevy::ecs::system::{Commands, Query, Res, ResMut};
-use bevy::image::{
-    Image, ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor,
-};
+use bevy::image::{Image, ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
 use bevy::input::ButtonInput;
 use bevy::input::keyboard::KeyCode;
 use bevy::input::mouse::MouseButton;
@@ -47,9 +45,7 @@ use bevy::ui::{
     CalculatedClip, ComputedNode, Interaction, IsDefaultUiCamera, UiGlobalTransform, UiStack,
     UiSystems,
 };
-use bevy::window::{
-    CursorOptions, MonitorSelection, PrimaryWindow, Window, WindowMode, WindowRef,
-};
+use bevy::window::{CursorOptions, MonitorSelection, PrimaryWindow, Window, WindowMode, WindowRef};
 use comply_safety::{ComfortConfig, ComplySet, StereoDesktopMode};
 use comply_xr::{
     DesktopMonoCamera, DesktopStereoEye, HandSide, XrBackendMode, compute_stereo_eye_aspect,
@@ -297,9 +293,8 @@ fn create_render_target_image(size: UVec2) -> Image {
         target_format,
         RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
     );
-    img.texture_descriptor.usage = TextureUsages::TEXTURE_BINDING
-        | TextureUsages::COPY_DST
-        | TextureUsages::RENDER_ATTACHMENT;
+    img.texture_descriptor.usage =
+        TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST | TextureUsages::RENDER_ATTACHMENT;
     img.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
         mag_filter: ImageFilterMode::Linear,
         min_filter: ImageFilterMode::Linear,
@@ -452,7 +447,12 @@ fn sync_stereo_desktop_cameras_and_targets(
     mut windows: Query<(&Window, &mut CursorOptions), With<PrimaryWindow>>,
     mono_cams: Query<(Entity, Option<&IsDefaultUiCamera>), With<DesktopMonoCamera>>,
     mut stereo_eyes: Query<
-        (Entity, &DesktopStereoEye, &mut Projection, Option<&RenderTarget>),
+        (
+            Entity,
+            &DesktopStereoEye,
+            &mut Projection,
+            Option<&RenderTarget>,
+        ),
         (Without<StereoUiCamera>, Without<StereoCompositorCamera>),
     >,
     mut ui_cams: Query<
@@ -479,10 +479,7 @@ fn sync_stereo_desktop_cameras_and_targets(
         if cursor_opts.visible != want_os_cursor {
             cursor_opts.visible = want_os_cursor;
         }
-        (
-            win.physical_width().max(64),
-            win.physical_height().max(64),
-        )
+        (win.physical_width().max(64), win.physical_height().max(64))
     } else {
         (DEFAULT_STEREO_EYE_WIDTH * 2, DEFAULT_STEREO_EYE_HEIGHT)
     };
@@ -564,9 +561,9 @@ fn sync_stereo_desktop_cameras_and_targets(
         }
     }
 
-    let disparity_uv =
-        (comfort.stereo_ui_disparity_px.clamp(0.0, 24.0) / targets.eye_size.x.max(1) as f32)
-            .clamp(0.0, 0.05);
+    let disparity_uv = (comfort.stereo_ui_disparity_px.clamp(0.0, 24.0)
+        / targets.eye_size.x.max(1) as f32)
+        .clamp(0.0, 0.05);
     let uniform = SbsCompositorUniform {
         mode_params: Vec4::new(
             mode.as_shader_mode(),
@@ -899,8 +896,12 @@ mod tests {
         // 3. Remapping left-half and right-half window cursors produces identical UI coordinates!
         let win = Vec2::new(3840.0, 1080.0);
         let ui = Vec2::new(1920.0, 1080.0);
-        let (uv_l, pos_l) =
-            remap_window_cursor_to_stereo_ui(StereoDesktopMode::FullSbs, Vec2::new(480.0, 270.0), win, ui);
+        let (uv_l, pos_l) = remap_window_cursor_to_stereo_ui(
+            StereoDesktopMode::FullSbs,
+            Vec2::new(480.0, 270.0),
+            win,
+            ui,
+        );
         let (uv_r, pos_r) = remap_window_cursor_to_stereo_ui(
             StereoDesktopMode::FullSbs,
             Vec2::new(1920.0 + 480.0, 270.0),
@@ -1229,8 +1230,14 @@ mod tests {
 
         // 1. Full-SBS normal (swap=0, disparity=0.0625 = 2px): Left half red, Right half blue!
         let row_norm = render_and_sample(1.0, 0.0, 0.0625);
-        assert!(row_norm[4][0] > 240 && row_norm[4][2] < 10, "left half must show left eye (red)");
-        assert!(row_norm[60][2] > 240 && row_norm[60][0] < 10, "right half must show right eye (blue)");
+        assert!(
+            row_norm[4][0] > 240 && row_norm[4][2] < 10,
+            "left half must show left eye (red)"
+        );
+        assert!(
+            row_norm[60][2] > 240 && row_norm[60][0] < 10,
+            "right half must show right eye (blue)"
+        );
 
         // Verify inward UI parallax shift: green UI stripe shifts right (+2px -> x~18) in left eye
         // and left (-2px -> x~32+14=46) in right eye!
@@ -1247,8 +1254,14 @@ mod tests {
 
         // 2. Full-SBS swapped (swap=1): Left half blue, Right half red!
         let row_swap = render_and_sample(1.0, 1.0, 0.0);
-        assert!(row_swap[4][2] > 240 && row_swap[4][0] < 10, "swapped left half must show right eye");
-        assert!(row_swap[60][0] > 240 && row_swap[60][2] < 10, "swapped right half must show left eye");
+        assert!(
+            row_swap[4][2] > 240 && row_swap[4][0] < 10,
+            "swapped left half must show right eye"
+        );
+        assert!(
+            row_swap[60][0] > 240 && row_swap[60][2] < 10,
+            "swapped right half must show left eye"
+        );
     }
 
     #[test]
@@ -1345,14 +1358,14 @@ mod tests {
 
     #[test]
     fn photic_hold_to_unlock_works_in_sbs_mode_across_held_frames() {
-        use std::time::Duration;
+        use crate::reception::{
+            IntakeButtonAction, IntakeConsentState, handle_intake_photic_controls,
+        };
         use bevy::math::Affine2;
         use bevy::time::{TimePlugin, TimeUpdateStrategy};
         use bevy::window::WindowResolution;
         use comply_safety::{EntrainmentHeadsetConfig, EntrainmentUnlockState};
-        use crate::reception::{
-            IntakeButtonAction, IntakeConsentState, handle_intake_photic_controls,
-        };
+        use std::time::Duration;
 
         fn simulate_bevy_ui_focus_wipe(mut q: Query<&mut Interaction>) {
             for mut interaction in &mut q {

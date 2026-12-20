@@ -184,11 +184,7 @@ impl ButtplugSessionController {
     }
 
     /// Applies updated configuration, returning `(disconnect_needed, stop_before_close)`.
-    pub fn update_config(
-        &mut self,
-        cfg: IntifaceConfig,
-        now: Instant,
-    ) -> (bool, Option<String>) {
+    pub fn update_config(&mut self, cfg: IntifaceConfig, now: Instant) -> (bool, Option<String>) {
         let clean = cfg.sanitized();
         let was_enabled = self.config.enabled;
         let endpoint_changed = clean.endpoint != self.config.endpoint
@@ -331,7 +327,8 @@ impl ButtplugSessionController {
             self.active_pulses.remove(0);
         }
         let expires = now + Duration::from_millis(duration_ms.clamp(25, 2_500) as u64);
-        self.active_pulses.push((intensity.clamp(0.0, 1.0), expires));
+        self.active_pulses
+            .push((intensity.clamp(0.0, 1.0), expires));
     }
 
     fn current_pulse_scalar(&mut self, now: Instant) -> f32 {
@@ -429,8 +426,10 @@ impl ButtplugSessionController {
                 .collect();
             for (dev_idx, indices) in linear_devs {
                 let id = self.alloc_id();
-                let vectors: Vec<(u32, u32, f32)> =
-                    indices.iter().map(|&idx| (idx, dur_ms, scaled_pos)).collect();
+                let vectors: Vec<(u32, u32, f32)> = indices
+                    .iter()
+                    .map(|&idx| (idx, dur_ms, scaled_pos))
+                    .collect();
                 outbound.push(encode_linear_cmd(id, dev_idx, &vectors));
             }
             self.last_linear_sent_at = now;
@@ -836,7 +835,8 @@ mod wasm_bridge {
                             if let Ok(mut inner) = inner_open.lock() {
                                 inner.inbound.push(WebWsEvent::Opened(conn_id));
                             }
-                        }) as Box<dyn FnMut(web_sys::Event)>);
+                        })
+                            as Box<dyn FnMut(web_sys::Event)>);
 
                         let inner_msg = Arc::clone(&self.inner);
                         let onmessage = Closure::wrap(Box::new(move |ev: web_sys::MessageEvent| {
@@ -845,14 +845,16 @@ mod wasm_bridge {
                             {
                                 inner.inbound.push(WebWsEvent::Text(conn_id, txt));
                             }
-                        }) as Box<dyn FnMut(web_sys::MessageEvent)>);
+                        })
+                            as Box<dyn FnMut(web_sys::MessageEvent)>);
 
                         let inner_err = Arc::clone(&self.inner);
                         let onerror = Closure::wrap(Box::new(move |_ev: web_sys::ErrorEvent| {
                             if let Ok(mut inner) = inner_err.lock() {
                                 inner.inbound.push(WebWsEvent::Error(conn_id));
                             }
-                        }) as Box<dyn FnMut(web_sys::ErrorEvent)>);
+                        })
+                            as Box<dyn FnMut(web_sys::ErrorEvent)>);
 
                         let inner_close = Arc::clone(&self.inner);
                         let onclose = Closure::wrap(Box::new(move |ev: web_sys::CloseEvent| {
@@ -863,7 +865,8 @@ mod wasm_bridge {
                                     ev.reason(),
                                 ));
                             }
-                        }) as Box<dyn FnMut(web_sys::CloseEvent)>);
+                        })
+                            as Box<dyn FnMut(web_sys::CloseEvent)>);
 
                         ws.set_onopen(Some(onopen.as_ref().unchecked_ref()));
                         ws.set_onmessage(Some(onmessage.as_ref().unchecked_ref()));
@@ -985,12 +988,19 @@ mod tests {
         t += Duration::from_millis(100);
         let msgs1 = ctrl.tick(t);
         assert_eq!(msgs1.len(), 1);
-        assert!(msgs1[0].contains("0.1000"), "slew clamp check: {}", msgs1[0]);
+        assert!(
+            msgs1[0].contains("0.1000"),
+            "slew clamp check: {}",
+            msgs1[0]
+        );
 
         // Within 50ms BLE interval -> throttled (0 packets emitted).
         t += Duration::from_millis(20);
         let msgs_throttled = ctrl.tick(t);
-        assert!(msgs_throttled.is_empty(), "must throttle below 50ms BLE cadence");
+        assert!(
+            msgs_throttled.is_empty(),
+            "must throttle below 50ms BLE cadence"
+        );
 
         // Advance >= 50ms repeatedly until capped at 0.40.
         for _ in 0..8 {
@@ -1019,7 +1029,11 @@ mod tests {
         t += Duration::from_millis(250);
         let msgs_pulse = ctrl.tick(t);
         assert_eq!(msgs_pulse.len(), 1);
-        assert!(msgs_pulse[0].contains("0.2500"), "expected 25% TestPulse: {}", msgs_pulse[0]);
+        assert!(
+            msgs_pulse[0].contains("0.2500"),
+            "expected 25% TestPulse: {}",
+            msgs_pulse[0]
+        );
     }
 
     #[test]
@@ -1057,7 +1071,10 @@ mod tests {
 
         t += Duration::from_millis(100);
         let post_stop = ctrl.tick(t);
-        assert!(post_stop.is_empty(), "all pending scalars/linear must be cleared");
+        assert!(
+            post_stop.is_empty(),
+            "all pending scalars/linear must be cleared"
+        );
     }
 
     #[test]
@@ -1093,7 +1110,11 @@ mod tests {
         let msgs = ctrl.tick(t);
         assert_eq!(msgs.len(), 1);
         assert!(msgs[0].contains("LinearCmd"));
-        assert!(msgs[0].contains("0.7500"), "linear stroke must scale by cap: {}", msgs[0]);
+        assert!(
+            msgs[0].contains("0.7500"),
+            "linear stroke must scale by cap: {}",
+            msgs[0]
+        );
     }
 
     #[test]
@@ -1123,9 +1144,15 @@ mod tests {
         t += Duration::from_millis(60);
         let msgs = ctrl.tick(t);
         assert_eq!(msgs.len(), 1);
-        assert!(msgs[0].contains("0.4500"), "abrupt onset must clamp at max_intensity_cap=0.45: {}", msgs[0]);
+        assert!(
+            msgs[0].contains("0.4500"),
+            "abrupt onset must clamp at max_intensity_cap=0.45: {}",
+            msgs[0]
+        );
 
-        let stop = ctrl.emergency_stop_all(t).expect("StopAllDevices must emit");
+        let stop = ctrl
+            .emergency_stop_all(t)
+            .expect("StopAllDevices must emit");
         assert!(stop.contains("StopAllDevices"));
         assert!(!ctrl.bypass_upward_slew);
     }

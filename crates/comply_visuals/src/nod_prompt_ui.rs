@@ -179,13 +179,12 @@ pub fn update_nod_prompt_ui(
         .as_deref()
         .map(|l| l.luminance_scale.clamp(0.0, 1.0))
         .unwrap_or(1.0);
-    let can_show = !safety.emergency_triggered && lum >= comply_director::SLEEP_FADE_SUPPRESS_LUMINANCE;
+    let can_show =
+        !safety.emergency_triggered && lum >= comply_director::SLEEP_FADE_SUPPRESS_LUMINANCE;
 
     if let Some(reader) = confirmed_events.as_mut() {
         for _ in reader.read() {
-            if can_show
-                && let Some(writer) = sfx_writer.as_mut()
-            {
+            if can_show && let Some(writer) = sfx_writer.as_mut() {
                 writer.write(ChamberSfxEvent::new(ChamberSfxKind::ComplianceChime));
             }
         }
@@ -220,15 +219,15 @@ pub fn update_nod_prompt_ui(
 
     // Handle desktop `[N]` key or clicking the diegetic `[ Nod / Confirm [N] ]` pill.
     if showing_prompt {
-        let mut trigger = keys.as_deref().is_some_and(|k| k.just_pressed(KeyCode::KeyN));
+        let mut trigger = keys
+            .as_deref()
+            .is_some_and(|k| k.just_pressed(KeyCode::KeyN));
         for interaction in &changed_buttons {
             if *interaction == Interaction::Pressed {
                 trigger = true;
             }
         }
-        if trigger
-            && let Some(writer) = manual_writer.as_mut()
-        {
+        if trigger && let Some(writer) = manual_writer.as_mut() {
             writer.write(NodManualConfirmEvent);
         }
     }

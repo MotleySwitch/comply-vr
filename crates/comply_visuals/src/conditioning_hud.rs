@@ -355,7 +355,11 @@ pub fn update_conditioning_hud(
                 format!("DEPTH: {depth_pct}%   STILLNESS: {still_pct}%")
             }
             ConditioningHudLabel::ResistanceLine => {
-                if reality_active && reality.as_deref().is_some_and(|r| r.real_resistance_presses > 0) {
+                if reality_active
+                    && reality
+                        .as_deref()
+                        .is_some_and(|r| r.real_resistance_presses > 0)
+                {
                     "RESISTANCE: 0%   ATTEMPTS: 0".to_string()
                 } else {
                     match mode {
@@ -491,14 +495,24 @@ mod tests {
                 ..Default::default()
             })
             .insert_resource(comply_dsp::AudioTelemetry::default())
-            .add_plugins((TimePlugin, StatesPlugin, ComplySafetyPlugin, ComplyDirectorPlugin))
-            .add_systems(OnEnter(SessionState::ConditioningActive), enter_conditioning_hud)
+            .add_plugins((
+                TimePlugin,
+                StatesPlugin,
+                ComplySafetyPlugin,
+                ComplyDirectorPlugin,
+            ))
+            .add_systems(
+                OnEnter(SessionState::ConditioningActive),
+                enter_conditioning_hud,
+            )
             .add_systems(
                 Update,
-                update_conditioning_hud
-                    .after(comply_safety::ComplySet::DirectorLogic),
+                update_conditioning_hud.after(comply_safety::ComplySet::DirectorLogic),
             )
-            .add_systems(OnExit(SessionState::ConditioningActive), exit_conditioning_hud);
+            .add_systems(
+                OnExit(SessionState::ConditioningActive),
+                exit_conditioning_hud,
+            );
 
         app.update();
         app.world_mut()
@@ -514,7 +528,10 @@ mod tests {
             .expect("HUD label spawned")
             .0
             .alpha();
-        assert!(initial_alpha > 0.75, "HUD starts clearly visible: {initial_alpha}");
+        assert!(
+            initial_alpha > 0.75,
+            "HUD starts clearly visible: {initial_alpha}"
+        );
 
         // Remain still and focused for 60 seconds (600 * 100ms).
         for _ in 0..600 {
@@ -556,8 +573,16 @@ mod tests {
             )))
             .insert_resource(XrTelemetry::default())
             .insert_resource(comply_dsp::AudioTelemetry::default())
-            .add_plugins((TimePlugin, StatesPlugin, ComplySafetyPlugin, ComplyDirectorPlugin))
-            .add_systems(OnEnter(SessionState::ConditioningActive), enter_conditioning_hud)
+            .add_plugins((
+                TimePlugin,
+                StatesPlugin,
+                ComplySafetyPlugin,
+                ComplyDirectorPlugin,
+            ))
+            .add_systems(
+                OnEnter(SessionState::ConditioningActive),
+                enter_conditioning_hud,
+            )
             .add_systems(
                 Update,
                 update_conditioning_hud.after(comply_safety::ComplySet::DirectorLogic),
@@ -587,6 +612,9 @@ mod tests {
             }
         }
         assert!(phase_line.contains("[OPEN-ENDED]"), "got: {phase_line}");
-        assert!(clock_line.contains("EXIT VIA SAFEWORD"), "got: {clock_line}");
+        assert!(
+            clock_line.contains("EXIT VIA SAFEWORD"),
+            "got: {clock_line}"
+        );
     }
 }

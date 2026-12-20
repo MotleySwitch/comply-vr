@@ -48,9 +48,6 @@ pub use chamber::{
     apply_unreliable_spatial_creep_and_hue_drift, compute_chamber_triangle_count,
     sync_chamber_audio_and_sfx, sync_gaze_punishment_audio,
 };
-pub use gaze_punishment_ui::{
-    GazePunishmentBannerEntity, GazePunishmentBannerRoot, GazePunishmentBannerText,
-};
 pub use cognitive_overload_ui::{
     CognitiveOverloadImprintText, CognitiveOverloadLeftEyeHalo, CognitiveOverloadLeftMantraText,
     CognitiveOverloadRightEyeHalo, CognitiveOverloadRightMantraText, CognitiveOverloadVisualEntity,
@@ -74,7 +71,11 @@ pub use environments::{
     animate_medical_suite, animate_padded_cell, animate_secondary_environments,
     animate_themed_chambers,
 };
+pub use gaze_punishment_ui::{
+    GazePunishmentBannerEntity, GazePunishmentBannerRoot, GazePunishmentBannerText,
+};
 
+pub use conditioning_stage::{CONDITIONING_CLEAR_COLOR, ConditioningSessionEntity};
 pub use file_browser::{
     BROWSER_PAGE_SIZE, BrowserEntry, BrowserEntryKind, LocalFileBrowserState,
     NativeFilePickerState, PickedLocalFile, is_supported_audio_filename, is_supported_media_file,
@@ -83,13 +84,8 @@ pub use file_browser::{
 pub use focus_lock_ui::{
     FocusLockAimDotEntity, FocusLockChevronEntity, FocusLockRingEntity, FocusLockVisualEntity,
 };
-pub use gaze_capture::{
-    CHAMBER_VIGNETTE_WGSL, ChamberVignetteSettings, GazeCaptureVisualsPlugin,
-};
-pub use conditioning_stage::{CONDITIONING_CLEAR_COLOR, ConditioningSessionEntity};
-pub use mantra::{
-    MantraDisplayEntity, MantraDisplayRoot, MantraTextContainer, MantraTextNode,
-};
+pub use gaze_capture::{CHAMBER_VIGNETTE_WGSL, ChamberVignetteSettings, GazeCaptureVisualsPlugin};
+pub use mantra::{MantraDisplayEntity, MantraDisplayRoot, MantraTextContainer, MantraTextNode};
 pub use mesh_kit::{
     build_beveled_cuboid, build_chamfered_arch_leg, build_clamshell_cuff_half,
     build_contoured_cushion, build_knurled_collar, build_swept_profile, chamfered_rect_profile,
@@ -104,9 +100,7 @@ pub use photic_visor::{
     PHOTIC_VISOR_WGSL, PhoticVisorPassSet, PhoticVisorPlugin, PhoticVisorRuntime,
     PhoticVisorSettings,
 };
-pub use procedural_materials::{
-    ProceduralSurfaceTextures, RestraintMaterialSet, RestraintTheme,
-};
+pub use procedural_materials::{ProceduralSurfaceTextures, RestraintMaterialSet, RestraintTheme};
 pub use pse_limiter::{PSE_LIMITER_WGSL, PseLimiterPassSet, PseLimiterPlugin, PseLimiterSettings};
 pub use reception::{
     ARMREST_CAPTURE_COUNTDOWN_SECS, ARMREST_DUAL_GRIP_HOLD_SECS, ARMREST_MANUAL_STEP_M,
@@ -150,8 +144,9 @@ pub use safe_room::{
 pub use stereo_compositor::{
     SBS_COMPOSITOR_WGSL, SbsCompositorTargets, SbsCompositorUniform, StereoCompositorCamera,
     StereoDesktopCompositorPlugin, StereoDesktopTargets, StereoUiCamera, StereoUiCursorState,
-    compute_stereo_target_size, handle_stereo_desktop_hotkeys, remap_stereo_ui_pointer_interactions,
-    remap_window_cursor_to_stereo_ui, setup_stereo_desktop_compositor,
+    compute_stereo_target_size, handle_stereo_desktop_hotkeys,
+    remap_stereo_ui_pointer_interactions, remap_window_cursor_to_stereo_ui,
+    setup_stereo_desktop_compositor,
 };
 pub use video::{
     DoubleBufferedNv12Surface, FocalVideoSurface, Nv12PlanePair, RightEyeVideoSurface,
@@ -182,8 +177,8 @@ pub use vr_mirror::{
 };
 pub use vr_world_ui::{
     VR_UI_PANEL_HEIGHT_M, VR_UI_PANEL_WIDTH_M, VR_UI_TEX_HEIGHT, VR_UI_TEX_WIDTH,
-    VrClipboardStylus, VrLaserBeam, VrLaserReticle, VrUiCamera, VrUiPointerState,
-    VrWorldUiPanel, VrWorldUiPlugin, intersect_ray_with_ui_panel, sync_vr_world_ui_panel_pose,
+    VrClipboardStylus, VrLaserBeam, VrLaserReticle, VrUiCamera, VrUiPointerState, VrWorldUiPanel,
+    VrWorldUiPlugin, intersect_ray_with_ui_panel, sync_vr_world_ui_panel_pose,
     update_vr_ui_laser_interactions,
 };
 
@@ -208,239 +203,239 @@ impl Plugin for ComplyVisualsPlugin {
             VrWorldUiPlugin,
             VrMirrorPlugin,
         ))
-            .init_resource::<SavedClearColor>()
-            .init_resource::<LocalFileBrowserState>()
-            .init_resource::<NativeFilePickerState>()
-            .init_resource::<IntakeConsentState>()
-            .init_resource::<CliClipboardSink>()
-            .init_resource::<IntakeFormSectionState>()
-            .init_resource::<ArmrestCalibrationState>()
-            .init_resource::<reception::ReceptionWizardState>()
-            .init_resource::<reception::ReceptionLoungeState>()
-            .init_resource::<reception::ReceptionClipboardState>()
-            .init_resource::<EnvironmentRegistry>()
-            .init_resource::<ChamberAnimationState>()
-            .init_resource::<AftercareGroundingState>()
-            .add_systems(
-                PreUpdate,
-                safe_room::handle_emergency_safeword_button.before(ComplySet::SafetyWatchdog),
-            )
-            // Intake Lobby studio & Reception kiosk UI
-            .add_systems(
-                OnEnter(SessionState::IntakeLobby),
-                (
-                    chamber::despawn_clinical_chamber,
-                    conditioning_stage::exit_conditioning_visualizer_view,
-                    safe_room::despawn_emergency_safeword_button,
-                    reception::enter_intake_lobby,
-                )
-                    .chain(),
-            )
-            .add_systems(
-                Update,
-                (
-                    reception::poll_native_file_picker,
-                    reception::handle_intake_lobby_interactions,
-                    reception::handle_reception_wizard_navigation,
-                    reception::handle_intake_form_sections_and_readiness,
-                    reception::handle_intake_armrest_alignment,
-                    reception::handle_intake_mic_breath_toggle,
-                    reception::handle_intake_photic_controls,
-                    reception::handle_intake_copy_cli_arguments,
-                    reception::handle_intake_lobby_scroll,
-                    reception::sync_reception_wizard_ui,
-                    reception::sync_reception_dossier_labels,
-                    reception::refresh_intake_lobby_labels,
-                    reception::refresh_intake_media_status_line,
-                    reception::refresh_intake_intiface_labels,
-                    reception::refresh_intake_photic_labels,
-                    reception::animate_reception_lounge,
-                )
-                    .chain()
-                    .before(ComplySet::DirectorLogic)
-                    .run_if(in_state(SessionState::IntakeLobby)),
-            )
-            .add_systems(
-                OnExit(SessionState::IntakeLobby),
-                reception::exit_intake_lobby,
-            )
-            .add_systems(
-                Update,
-                reception::update_reception_clipboard
-                    .before(vr_world_ui::sync_vr_world_ui_panel_pose)
-                    .in_set(ComplySet::VisualAndHaptics)
-                    .run_if(in_state(SessionState::IntakeLobby)),
-            )
-            .add_systems(
-                Update,
-                (
-                    vr_hands::attach_vr_hand_visuals,
-                    vr_hands::update_vr_hand_visuals,
-                    chamber::sync_gaze_punishment_audio,
-                )
-                    .chain()
-                    .in_set(ComplySet::VisualAndHaptics),
-            )
-            // Flagship Clinical Conditioning Chamber & Lock-In Sequence
-            .add_systems(
-                OnEnter(SessionState::LockInSequence),
-                (
-                    reception::persist_intiface_config_in_profile,
-                    chamber::enter_clinical_chamber,
-                    safe_room::spawn_emergency_safeword_button,
-                ),
-            )
-            .add_systems(
-                Update,
-                chamber::update_lock_in_hud
-                    .before(ComplySet::DirectorLogic)
-                    .run_if(in_state(SessionState::LockInSequence)),
-            )
-            .add_systems(
-                OnExit(SessionState::LockInSequence),
-                chamber::exit_lock_in_hud,
-            )
-            .add_systems(
-                Update,
-                (
-                    chamber::sync_chamber_audio_and_sfx,
-                    chamber::animate_clinical_chamber,
-                    chamber::apply_unreliable_spatial_creep_and_hue_drift,
-                    restraint_models::update_restraint_status_leds,
-                    restraint_models::update_elastic_restraint_tethers,
-                    environments::animate_secondary_environments,
-                    environments::animate_themed_chambers,
-                    environments::animate_drone_hive,
-                    environments::animate_medical_suite,
-                    environments::animate_padded_cell,
-                    environments::animate_kennel_cage,
-                    environments::animate_massage_parlor,
-                    chamber::apply_chamber_pacing_lighting,
-                )
-                    .chain()
-                    .in_set(ComplySet::VisualAndHaptics)
-                    .run_if(in_chamber_lifecycle),
-            )
-            // Conditioning Active focal display, self-decluttering HUD, Mantra layer & Active Resistance
-            .add_systems(
-                OnEnter(SessionState::ConditioningActive),
-                (
-                    safe_room::spawn_emergency_safeword_button,
-                    conditioning_stage::enter_conditioning_visualizer_view,
-                    conditioning_hud::enter_conditioning_hud,
-                    mantra::enter_mantra_display,
-                    resistance::enter_active_resistance_ui,
-                    focus_lock_ui::enter_focus_lock_visuals,
-                    nod_prompt_ui::enter_nod_prompt_ui,
-                    cognitive_overload_ui::enter_cognitive_overload_visuals,
-                    gaze_punishment_ui::enter_gaze_punishment_ui,
-                ),
-            )
-            .add_systems(
-                Update,
-                (
-                    resistance::update_active_resistance_ui,
-                    resistance::update_unreliable_reality_choice_prompt,
-                    nod_prompt_ui::update_nod_prompt_ui,
-                )
-                    .before(ComplySet::DirectorLogic)
-                    .run_if(in_state(SessionState::ConditioningActive)),
-            )
-            .add_systems(
-                Update,
-                (
-                    conditioning_hud::update_conditioning_hud,
-                    mantra::update_mantra_display,
-                    focus_lock_ui::update_focus_lock_visuals,
-                    focus_lock_ui::apply_desktop_focus_lock_pull,
-                    cognitive_overload_ui::update_cognitive_overload_visuals,
-                    gaze_punishment_ui::update_gaze_punishment_ui,
-                )
-                    .in_set(ComplySet::VisualAndHaptics)
-                    .run_if(in_state(SessionState::ConditioningActive)),
-            )
-            .add_systems(
-                OnExit(SessionState::ConditioningActive),
-                (
-                    conditioning_hud::exit_conditioning_hud,
-                    mantra::exit_mantra_display,
-                    resistance::exit_active_resistance_ui,
-                    focus_lock_ui::exit_focus_lock_visuals,
-                    nod_prompt_ui::exit_nod_prompt_ui,
-                    cognitive_overload_ui::exit_cognitive_overload_visuals,
-                    gaze_punishment_ui::exit_gaze_punishment_ui,
-                ),
-            )
-            .add_systems(
-                Update,
-                conditioning_stage::sync_sleep_idle_focal_visibility
-                    .in_set(ComplySet::VisualAndHaptics)
-                    .run_if(in_state(SessionState::SleepFadeOut)),
-            )
-            // Awakening Sequence & Aftercare Room
-            .add_systems(
-                OnEnter(SessionState::AwakeningSequence),
+        .init_resource::<SavedClearColor>()
+        .init_resource::<LocalFileBrowserState>()
+        .init_resource::<NativeFilePickerState>()
+        .init_resource::<IntakeConsentState>()
+        .init_resource::<CliClipboardSink>()
+        .init_resource::<IntakeFormSectionState>()
+        .init_resource::<ArmrestCalibrationState>()
+        .init_resource::<reception::ReceptionWizardState>()
+        .init_resource::<reception::ReceptionLoungeState>()
+        .init_resource::<reception::ReceptionClipboardState>()
+        .init_resource::<EnvironmentRegistry>()
+        .init_resource::<ChamberAnimationState>()
+        .init_resource::<AftercareGroundingState>()
+        .add_systems(
+            PreUpdate,
+            safe_room::handle_emergency_safeword_button.before(ComplySet::SafetyWatchdog),
+        )
+        // Intake Lobby studio & Reception kiosk UI
+        .add_systems(
+            OnEnter(SessionState::IntakeLobby),
+            (
+                chamber::despawn_clinical_chamber,
                 conditioning_stage::exit_conditioning_visualizer_view,
+                safe_room::despawn_emergency_safeword_button,
+                reception::enter_intake_lobby,
             )
-            .add_systems(
-                OnEnter(SessionState::AftercareRoom),
-                (
-                    chamber::despawn_clinical_chamber,
-                    conditioning_stage::exit_conditioning_visualizer_view,
-                    safe_room::despawn_emergency_safeword_button,
-                    aftercare::enter_aftercare_room,
-                )
-                    .chain(),
+                .chain(),
+        )
+        .add_systems(
+            Update,
+            (
+                reception::poll_native_file_picker,
+                reception::handle_intake_lobby_interactions,
+                reception::handle_reception_wizard_navigation,
+                reception::handle_intake_form_sections_and_readiness,
+                reception::handle_intake_armrest_alignment,
+                reception::handle_intake_mic_breath_toggle,
+                reception::handle_intake_photic_controls,
+                reception::handle_intake_copy_cli_arguments,
+                reception::handle_intake_lobby_scroll,
+                reception::sync_reception_wizard_ui,
+                reception::sync_reception_dossier_labels,
+                reception::refresh_intake_lobby_labels,
+                reception::refresh_intake_media_status_line,
+                reception::refresh_intake_intiface_labels,
+                reception::refresh_intake_photic_labels,
+                reception::animate_reception_lounge,
             )
-            .add_systems(
-                Update,
-                aftercare::update_aftercare_room
-                    .before(ComplySet::DirectorLogic)
-                    .run_if(in_state(SessionState::AftercareRoom)),
+                .chain()
+                .before(ComplySet::DirectorLogic)
+                .run_if(in_state(SessionState::IntakeLobby)),
+        )
+        .add_systems(
+            OnExit(SessionState::IntakeLobby),
+            reception::exit_intake_lobby,
+        )
+        .add_systems(
+            Update,
+            reception::update_reception_clipboard
+                .before(vr_world_ui::sync_vr_world_ui_panel_pose)
+                .in_set(ComplySet::VisualAndHaptics)
+                .run_if(in_state(SessionState::IntakeLobby)),
+        )
+        .add_systems(
+            Update,
+            (
+                vr_hands::attach_vr_hand_visuals,
+                vr_hands::update_vr_hand_visuals,
+                chamber::sync_gaze_punishment_audio,
             )
-            .add_systems(
-                OnExit(SessionState::AftercareRoom),
-                aftercare::exit_aftercare_room,
+                .chain()
+                .in_set(ComplySet::VisualAndHaptics),
+        )
+        // Flagship Clinical Conditioning Chamber & Lock-In Sequence
+        .add_systems(
+            OnEnter(SessionState::LockInSequence),
+            (
+                reception::persist_intiface_config_in_profile,
+                chamber::enter_clinical_chamber,
+                safe_room::spawn_emergency_safeword_button,
+            ),
+        )
+        .add_systems(
+            Update,
+            chamber::update_lock_in_hud
+                .before(ComplySet::DirectorLogic)
+                .run_if(in_state(SessionState::LockInSequence)),
+        )
+        .add_systems(
+            OnExit(SessionState::LockInSequence),
+            chamber::exit_lock_in_hud,
+        )
+        .add_systems(
+            Update,
+            (
+                chamber::sync_chamber_audio_and_sfx,
+                chamber::animate_clinical_chamber,
+                chamber::apply_unreliable_spatial_creep_and_hue_drift,
+                restraint_models::update_restraint_status_leds,
+                restraint_models::update_elastic_restraint_tethers,
+                environments::animate_secondary_environments,
+                environments::animate_themed_chambers,
+                environments::animate_drone_hive,
+                environments::animate_medical_suite,
+                environments::animate_padded_cell,
+                environments::animate_kennel_cage,
+                environments::animate_massage_parlor,
+                chamber::apply_chamber_pacing_lighting,
             )
-            // Emergency Safe Room
-            .add_systems(
-                OnEnter(SessionState::EmergencySafeRoom),
-                (
-                    chamber::despawn_clinical_chamber,
-                    conditioning_stage::exit_conditioning_visualizer_view,
-                    safe_room::despawn_emergency_safeword_button,
-                    safe_room::enter_safe_room,
-                )
-                    .chain(),
+                .chain()
+                .in_set(ComplySet::VisualAndHaptics)
+                .run_if(in_chamber_lifecycle),
+        )
+        // Conditioning Active focal display, self-decluttering HUD, Mantra layer & Active Resistance
+        .add_systems(
+            OnEnter(SessionState::ConditioningActive),
+            (
+                safe_room::spawn_emergency_safeword_button,
+                conditioning_stage::enter_conditioning_visualizer_view,
+                conditioning_hud::enter_conditioning_hud,
+                mantra::enter_mantra_display,
+                resistance::enter_active_resistance_ui,
+                focus_lock_ui::enter_focus_lock_visuals,
+                nod_prompt_ui::enter_nod_prompt_ui,
+                cognitive_overload_ui::enter_cognitive_overload_visuals,
+                gaze_punishment_ui::enter_gaze_punishment_ui,
+            ),
+        )
+        .add_systems(
+            Update,
+            (
+                resistance::update_active_resistance_ui,
+                resistance::update_unreliable_reality_choice_prompt,
+                nod_prompt_ui::update_nod_prompt_ui,
             )
-            .add_systems(
-                Update,
-                safe_room::handle_safe_room_interactions
-                    .before(ComplySet::DirectorLogic)
-                    .run_if(in_state(SessionState::EmergencySafeRoom)),
+                .before(ComplySet::DirectorLogic)
+                .run_if(in_state(SessionState::ConditioningActive)),
+        )
+        .add_systems(
+            Update,
+            (
+                conditioning_hud::update_conditioning_hud,
+                mantra::update_mantra_display,
+                focus_lock_ui::update_focus_lock_visuals,
+                focus_lock_ui::apply_desktop_focus_lock_pull,
+                cognitive_overload_ui::update_cognitive_overload_visuals,
+                gaze_punishment_ui::update_gaze_punishment_ui,
             )
-            .add_systems(
-                OnExit(SessionState::EmergencySafeRoom),
-                safe_room::exit_safe_room,
+                .in_set(ComplySet::VisualAndHaptics)
+                .run_if(in_state(SessionState::ConditioningActive)),
+        )
+        .add_systems(
+            OnExit(SessionState::ConditioningActive),
+            (
+                conditioning_hud::exit_conditioning_hud,
+                mantra::exit_mantra_display,
+                resistance::exit_active_resistance_ui,
+                focus_lock_ui::exit_focus_lock_visuals,
+                nod_prompt_ui::exit_nod_prompt_ui,
+                cognitive_overload_ui::exit_cognitive_overload_visuals,
+                gaze_punishment_ui::exit_gaze_punishment_ui,
+            ),
+        )
+        .add_systems(
+            Update,
+            conditioning_stage::sync_sleep_idle_focal_visibility
+                .in_set(ComplySet::VisualAndHaptics)
+                .run_if(in_state(SessionState::SleepFadeOut)),
+        )
+        // Awakening Sequence & Aftercare Room
+        .add_systems(
+            OnEnter(SessionState::AwakeningSequence),
+            conditioning_stage::exit_conditioning_visualizer_view,
+        )
+        .add_systems(
+            OnEnter(SessionState::AftercareRoom),
+            (
+                chamber::despawn_clinical_chamber,
+                conditioning_stage::exit_conditioning_visualizer_view,
+                safe_room::despawn_emergency_safeword_button,
+                aftercare::enter_aftercare_room,
             )
-            // Meta-Pause Overlay
-            .add_systems(
-                OnEnter(SessionState::PausedSafeOverlay),
-                pause_overlay::enter_pause_overlay,
+                .chain(),
+        )
+        .add_systems(
+            Update,
+            aftercare::update_aftercare_room
+                .before(ComplySet::DirectorLogic)
+                .run_if(in_state(SessionState::AftercareRoom)),
+        )
+        .add_systems(
+            OnExit(SessionState::AftercareRoom),
+            aftercare::exit_aftercare_room,
+        )
+        // Emergency Safe Room
+        .add_systems(
+            OnEnter(SessionState::EmergencySafeRoom),
+            (
+                chamber::despawn_clinical_chamber,
+                conditioning_stage::exit_conditioning_visualizer_view,
+                safe_room::despawn_emergency_safeword_button,
+                safe_room::enter_safe_room,
             )
-            .add_systems(
-                Update,
-                (
-                    pause_overlay::handle_pause_overlay_interactions,
-                    pause_overlay::handle_pause_photic_controls,
-                )
-                    .before(ComplySet::DirectorLogic)
-                    .run_if(in_state(SessionState::PausedSafeOverlay)),
+                .chain(),
+        )
+        .add_systems(
+            Update,
+            safe_room::handle_safe_room_interactions
+                .before(ComplySet::DirectorLogic)
+                .run_if(in_state(SessionState::EmergencySafeRoom)),
+        )
+        .add_systems(
+            OnExit(SessionState::EmergencySafeRoom),
+            safe_room::exit_safe_room,
+        )
+        // Meta-Pause Overlay
+        .add_systems(
+            OnEnter(SessionState::PausedSafeOverlay),
+            pause_overlay::enter_pause_overlay,
+        )
+        .add_systems(
+            Update,
+            (
+                pause_overlay::handle_pause_overlay_interactions,
+                pause_overlay::handle_pause_photic_controls,
             )
-            .add_systems(
-                OnExit(SessionState::PausedSafeOverlay),
-                pause_overlay::exit_pause_overlay,
-            );
+                .before(ComplySet::DirectorLogic)
+                .run_if(in_state(SessionState::PausedSafeOverlay)),
+        )
+        .add_systems(
+            OnExit(SessionState::PausedSafeOverlay),
+            pause_overlay::exit_pause_overlay,
+        );
 
         info!(target: "comply::visuals", "Initialized ComplyVisualsPlugin");
     }
@@ -660,7 +655,10 @@ mod tests {
                     .before(ComplySet::DirectorLogic)
                     .run_if(in_state(SessionState::LockInSequence)),
             )
-            .add_systems(OnExit(SessionState::LockInSequence), chamber::exit_lock_in_hud)
+            .add_systems(
+                OnExit(SessionState::LockInSequence),
+                chamber::exit_lock_in_hud,
+            )
             .add_systems(
                 Update,
                 (
@@ -701,7 +699,10 @@ mod tests {
                     .before(ComplySet::DirectorLogic)
                     .run_if(in_state(SessionState::AftercareRoom)),
             )
-            .add_systems(OnExit(SessionState::AftercareRoom), aftercare::exit_aftercare_room);
+            .add_systems(
+                OnExit(SessionState::AftercareRoom),
+                aftercare::exit_aftercare_room,
+            );
 
         app.world_mut()
             .resource_mut::<comply_director::LockInConfig>()
@@ -731,9 +732,10 @@ mod tests {
         );
 
         // Start LockInSequence -> Clinical Chamber & Lock-In HUD spawn!
-        app.world_mut().write_message(
-            comply_director::RequestSessionTransition::to(SessionState::LockInSequence),
-        );
+        app.world_mut()
+            .write_message(comply_director::RequestSessionTransition::to(
+                SessionState::LockInSequence,
+            ));
         app.update();
         app.update();
         assert_eq!(
@@ -885,8 +887,9 @@ mod tests {
     #[test]
     fn dome_video_retracts_chamber_walls_and_sleep_fade_reaches_oled_black_idle() {
         let mut app = chamber_lifecycle_test_app();
-        app.world_mut().resource_mut::<comply_media::MediaSessionHandle>().kind =
-            comply_media::MediaKind::Vr180Sbs;
+        app.world_mut()
+            .resource_mut::<comply_media::MediaSessionHandle>()
+            .kind = comply_media::MediaKind::Vr180Sbs;
         app.world_mut()
             .resource_mut::<VideoProjectionConfig>()
             .spec
@@ -896,13 +899,15 @@ mod tests {
         app.world_mut()
             .resource_mut::<comply_safety::SessionDefaults>()
             .end_behavior = comply_safety::EndBehavior::SleepFade;
-        app.world_mut().write_message(
-            comply_director::RequestSessionTransition::to(SessionState::LockInSequence),
-        );
+        app.world_mut()
+            .write_message(comply_director::RequestSessionTransition::to(
+                SessionState::LockInSequence,
+            ));
         app.update();
         app.update();
         // Skip directly into ConditioningActive.
-        app.world_mut().write_message(comply_director::SkipSequenceEvent);
+        app.world_mut()
+            .write_message(comply_director::SkipSequenceEvent);
         app.update();
         app.update();
         assert_eq!(
@@ -915,7 +920,10 @@ mod tests {
             app.update();
         }
         assert!(
-            app.world().resource::<ChamberAnimationState>().wall_retract_t > 0.99,
+            app.world()
+                .resource::<ChamberAnimationState>()
+                .wall_retract_t
+                > 0.99,
             "Chamber walls must retract cleanly for 180°/360° VR domes"
         );
 
@@ -999,8 +1007,16 @@ mod tests {
         );
 
         // Fresh launch must be strictly locked and disabled.
-        assert!(!app.world().resource::<comply_safety::EntrainmentUnlockState>().unlocked_for_session);
-        assert!(!app.world().resource::<comply_safety::EntrainmentHeadsetConfig>().enabled);
+        assert!(
+            !app.world()
+                .resource::<comply_safety::EntrainmentUnlockState>()
+                .unlocked_for_session
+        );
+        assert!(
+            !app.world()
+                .resource::<comply_safety::EntrainmentHeadsetConfig>()
+                .enabled
+        );
 
         // Trying to arm before completing the 2-step waiver must stay disabled.
         let toggle_entity = app
@@ -1014,7 +1030,11 @@ mod tests {
             .entity_mut(toggle_entity)
             .insert(bevy::ui::Interaction::Pressed);
         app.update();
-        assert!(!app.world().resource::<comply_safety::EntrainmentHeadsetConfig>().enabled);
+        assert!(
+            !app.world()
+                .resource::<comply_safety::EntrainmentHeadsetConfig>()
+                .enabled
+        );
         app.world_mut()
             .entity_mut(toggle_entity)
             .insert(bevy::ui::Interaction::None);
@@ -1031,8 +1051,16 @@ mod tests {
             .entity_mut(ack_entity)
             .insert(bevy::ui::Interaction::Pressed);
         app.update();
-        assert!(app.world().resource::<comply_safety::EntrainmentUnlockState>().waiver_acknowledged);
-        assert!(!app.world().resource::<comply_safety::EntrainmentUnlockState>().unlocked_for_session);
+        assert!(
+            app.world()
+                .resource::<comply_safety::EntrainmentUnlockState>()
+                .waiver_acknowledged
+        );
+        assert!(
+            !app.world()
+                .resource::<comply_safety::EntrainmentUnlockState>()
+                .unlocked_for_session
+        );
 
         // Step 2: Hold `HoldPhoticUnlock` for >= 1.5s (`chamber_lifecycle_test_app` ticks 0.1s/frame).
         let hold_entity = app
@@ -1049,7 +1077,9 @@ mod tests {
             app.update();
         }
         assert!(
-            app.world().resource::<comply_safety::EntrainmentUnlockState>().unlocked_for_session,
+            app.world()
+                .resource::<comply_safety::EntrainmentUnlockState>()
+                .unlocked_for_session,
             "Holding for 1.5s after acknowledgement must unlock session-only waiver"
         );
 
@@ -1058,20 +1088,27 @@ mod tests {
             .entity_mut(toggle_entity)
             .insert(bevy::ui::Interaction::Pressed);
         app.update();
-        assert!(app.world().resource::<comply_safety::EntrainmentHeadsetConfig>().enabled);
+        assert!(
+            app.world()
+                .resource::<comply_safety::EntrainmentHeadsetConfig>()
+                .enabled
+        );
 
         // Enter ConditioningActive -> PausedSafeOverlay -> click instant "Disable Flashing Headset" kill switch.
-        app.world_mut().write_message(
-            comply_director::RequestSessionTransition::to(SessionState::LockInSequence),
-        );
+        app.world_mut()
+            .write_message(comply_director::RequestSessionTransition::to(
+                SessionState::LockInSequence,
+            ));
         app.update();
         app.update();
-        app.world_mut().write_message(comply_director::SkipSequenceEvent);
+        app.world_mut()
+            .write_message(comply_director::SkipSequenceEvent);
         app.update();
         app.update();
-        app.world_mut().write_message(
-            comply_director::RequestSessionTransition::to(SessionState::PausedSafeOverlay),
-        );
+        app.world_mut()
+            .write_message(comply_director::RequestSessionTransition::to(
+                SessionState::PausedSafeOverlay,
+            ));
         app.update();
         app.update();
         assert_eq!(
@@ -1091,13 +1128,17 @@ mod tests {
             .insert(bevy::ui::Interaction::Pressed);
         app.update();
         assert!(
-            !app.world().resource::<comply_safety::EntrainmentHeadsetConfig>().enabled,
+            !app.world()
+                .resource::<comply_safety::EntrainmentHeadsetConfig>()
+                .enabled,
             "Pause overlay kill switch must immediately disable the flashing entrainment headset"
         );
 
         // FEAT-45 Pause overlay 1-click Gaze Enforcement kill switch clears mode & pause toggle cleanly.
         {
-            let mut defaults = app.world_mut().resource_mut::<comply_safety::SessionDefaults>();
+            let mut defaults = app
+                .world_mut()
+                .resource_mut::<comply_safety::SessionDefaults>();
             defaults.gaze_punishment = comply_safety::GazePunishmentMode::Strict;
             defaults.pause_media_on_look_away = true;
         }
@@ -1114,7 +1155,10 @@ mod tests {
         app.update();
         {
             let defaults = app.world().resource::<comply_safety::SessionDefaults>();
-            assert_eq!(defaults.gaze_punishment, comply_safety::GazePunishmentMode::Off);
+            assert_eq!(
+                defaults.gaze_punishment,
+                comply_safety::GazePunishmentMode::Off
+            );
             assert!(!defaults.pause_media_on_look_away);
         }
 
@@ -1138,7 +1182,8 @@ mod tests {
     }
 
     #[test]
-    fn custom_comfort_armrest_alignment_repositions_anchor_reels_and_release_button_across_all_chambers() {
+    fn custom_comfort_armrest_alignment_repositions_anchor_reels_and_release_button_across_all_chambers()
+     {
         let mut custom_comfort = comply_safety::ComfortConfig::default();
         custom_comfort.armrest_half_width_m = 0.58;
         custom_comfort.armrest_height_m = 0.66;
@@ -1164,14 +1209,15 @@ mod tests {
             // Boot into IntakeLobby first so startup profile loading cannot overwrite our overrides.
             app.update();
             app.update();
-            *app.world_mut().resource_mut::<comply_safety::ComfortConfig>() =
-                custom_comfort.clone();
+            *app.world_mut()
+                .resource_mut::<comply_safety::ComfortConfig>() = custom_comfort.clone();
             app.world_mut()
                 .resource_mut::<comply_safety::SessionDefaults>()
                 .environment = env_id.to_string();
-            app.world_mut().write_message(
-                comply_director::RequestSessionTransition::to(SessionState::LockInSequence),
-            );
+            app.world_mut()
+                .write_message(comply_director::RequestSessionTransition::to(
+                    SessionState::LockInSequence,
+                ));
             app.update();
             app.update();
 
@@ -1196,7 +1242,8 @@ mod tests {
 
             let btn_pos = {
                 // The physical 3D release button spawns on entering ConditioningActive.
-                app.world_mut().write_message(comply_director::SkipSequenceEvent);
+                app.world_mut()
+                    .write_message(comply_director::SkipSequenceEvent);
                 app.update();
                 app.update();
                 assert_eq!(

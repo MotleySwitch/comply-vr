@@ -114,7 +114,10 @@ mod tests {
 
         cfg.photosensitivity_tier = PhotosensitivityTier::ExpandedHypno;
         let expanded = cfg.clamp_shader_params(extreme);
-        assert!(expanded.pulse_hz < 3.0, "must stay below 3 Hz PSE danger band");
+        assert!(
+            expanded.pulse_hz < 3.0,
+            "must stay below 3 Hz PSE danger band"
+        );
         assert_eq!(expanded.contrast_amp, 0.75);
         assert_eq!(expanded.spiral_rad_s, -1.40);
 

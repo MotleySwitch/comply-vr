@@ -308,7 +308,12 @@ pub struct RecordingHapticSink {
 impl RecordingHapticSink {
     pub fn new() -> (Self, Arc<Mutex<RecordingSinkLog>>) {
         let log = Arc::new(Mutex::new(RecordingSinkLog::default()));
-        (Self { log: Arc::clone(&log) }, log)
+        (
+            Self {
+                log: Arc::clone(&log),
+            },
+            log,
+        )
     }
 }
 

@@ -125,7 +125,9 @@ mod tests {
     fn looking_up_75_degrees_and_calibrating_centers_focal_anchor_without_mutating_hmd() {
         let mut app = App::new();
         app.insert_resource(ProfilePath(None))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(20)))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                20,
+            )))
             .init_resource::<ButtonInput<KeyCode>>()
             .init_resource::<ButtonInput<MouseButton>>()
             .init_resource::<AccumulatedMouseMotion>()
@@ -138,10 +140,8 @@ mod tests {
             ));
 
         // Spawn a focal landmark straight ahead at default eye height and visor distance.
-        app.world_mut().spawn((
-            FocalAnchor::default(),
-            Transform::from_xyz(0.0, 1.35, -2.1),
-        ));
+        app.world_mut()
+            .spawn((FocalAnchor::default(), Transform::from_xyz(0.0, 1.35, -2.1)));
 
         app.update();
 

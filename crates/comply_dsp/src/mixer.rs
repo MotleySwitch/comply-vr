@@ -516,10 +516,11 @@ impl SfxVoice {
                 let f2 = 311.0 + 62.0 * tension;
                 self.phase_a = (self.phase_a + TAU * f1 / sample_rate) % TAU;
                 self.phase_b = (self.phase_b + TAU * f2 / sample_rate) % TAU;
-                let creak =
-                    (self.phase_a.sin() * 0.55 + self.phase_b.sin() * 0.35 + self.next_white() * 0.12)
-                        * env
-                        * amp;
+                let creak = (self.phase_a.sin() * 0.55
+                    + self.phase_b.sin() * 0.35
+                    + self.next_white() * 0.12)
+                    * env
+                    * amp;
                 pan_stereo(creak, pan)
             }
             ChamberSfxKind::PhantomLatchClick { pan } => {
@@ -608,7 +609,7 @@ impl SfxVoice {
                     * 0.14
                     + hiss;
                 let l = (core * tail).clamp(-0.15, 0.15);
-                let r = (((core + (self.phase_c - self.phase_b).sin() * 0.008 * env3) * tail))
+                let r = ((core + (self.phase_c - self.phase_b).sin() * 0.008 * env3) * tail)
                     .clamp(-0.15, 0.15);
                 (l, r)
             }
@@ -835,10 +836,10 @@ impl WhisperEchoProcessor {
             return (0.0, 0.0);
         }
 
-        let raw_l =
-            self.dual_ring[(cur + WHISPER_ECHO_RING_LEN - self.dual_delay_l) % WHISPER_ECHO_RING_LEN];
-        let raw_r =
-            self.dual_ring[(cur + WHISPER_ECHO_RING_LEN - self.dual_delay_r) % WHISPER_ECHO_RING_LEN];
+        let raw_l = self.dual_ring
+            [(cur + WHISPER_ECHO_RING_LEN - self.dual_delay_l) % WHISPER_ECHO_RING_LEN];
+        let raw_r = self.dual_ring
+            [(cur + WHISPER_ECHO_RING_LEN - self.dual_delay_r) % WHISPER_ECHO_RING_LEN];
 
         // Warm whisper bandpass (600 Hz HPF -> 3200 Hz LPF) independently per tap.
         let l_hp = self.dual_a_hp * (self.dual_l_hp_out + raw_l - self.dual_l_hp_in);
@@ -885,7 +886,11 @@ impl WhisperEchoProcessor {
             self.enable_env = 0.0;
             return (0.0, 0.0);
         }
-        let target_env = if enabled { session_scale.clamp(0.0, 1.0) } else { 0.0 };
+        let target_env = if enabled {
+            session_scale.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         self.enable_env += (target_env - self.enable_env) * self.single_env_alpha;
 
         if !self.playing || self.enable_env <= 1e-5 {
@@ -990,7 +995,9 @@ pub struct ChamberAudioMixer {
 }
 
 impl ChamberAudioMixer {
-    pub fn create_pair(sample_rate: u32) -> (Self, Arc<ChamberMixerControl>, HeapProd<ChamberSfxKind>) {
+    pub fn create_pair(
+        sample_rate: u32,
+    ) -> (Self, Arc<ChamberMixerControl>, HeapProd<ChamberSfxKind>) {
         let control = Arc::new(ChamberMixerControl::new());
         let (sfx_prod, sfx_cons) = HeapRb::<ChamberSfxKind>::new(32).split();
         let mixer = Self::new(Arc::clone(&control), sfx_cons, sample_rate);
@@ -1035,7 +1042,7 @@ impl ChamberAudioMixer {
             sample_rate: sr_f32,
             duck_attack_alpha: 1.0 - (-1.0 / (0.045 * sr_f32)).exp(), // 45ms fast attack
             duck_release_alpha: 1.0 - (-1.0 / (0.350 * sr_f32)).exp(), // 350ms gentle swell
-            env_alpha: 1.0 - (-1.0 / (0.035 * sr_f32)).exp(), // 35ms click-free fade
+            env_alpha: 1.0 - (-1.0 / (0.035 * sr_f32)).exp(),         // 35ms click-free fade
             hum_noise_l,
             hum_noise_r,
             hum_drone_a,
@@ -1112,9 +1119,9 @@ impl ChamberAudioMixer {
             let cluster = self.friction_phase_a.sin() * 0.40
                 + self.friction_phase_b.sin() * 0.34
                 + self.friction_phase_c.sin() * 0.26;
-            let rough_wave =
-                (self.friction_lfo_phase.sin() + 0.35 * (3.0 * self.friction_lfo_phase).sin())
-                    .clamp(-1.0, 1.0);
+            let rough_wave = (self.friction_lfo_phase.sin()
+                + 0.35 * (3.0 * self.friction_lfo_phase).sin())
+            .clamp(-1.0, 1.0);
             let rough_am = 0.45 + 0.55 * (0.5 + 0.5 * rough_wave);
 
             // Band-limited (1.2 kHz .. 4.2 kHz) gritty static crackle.
@@ -1150,9 +1157,8 @@ impl ChamberAudioMixer {
         let bp = self.friction_lp_out + self.friction_lp_alpha * (hp - self.friction_lp_out);
         self.friction_lp_out = bp;
 
-        let mono = (hum * 0.72 + bp.clamp(-1.0, 1.0) * 0.28)
-            * self.friction_env
-            * GAZE_FRICTION_MAX_GAIN;
+        let mono =
+            (hum * 0.72 + bp.clamp(-1.0, 1.0) * 0.28) * self.friction_env * GAZE_FRICTION_MAX_GAIN;
         let (l, r) = pan_stereo(mono, pan);
         (
             l.clamp(-GAZE_FRICTION_MAX_GAIN, GAZE_FRICTION_MAX_GAIN),
@@ -1171,7 +1177,10 @@ impl ChamberAudioMixer {
                     self.voice_cursor = (self.voice_cursor + 1) % MAX_SFX_VOICES;
                     idx
                 });
-            self.rng_seed = self.rng_seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            self.rng_seed = self
+                .rng_seed
+                .wrapping_mul(1_664_525)
+                .wrapping_add(1_013_904_223);
             self.voices[slot].trigger(kind, self.sample_rate, self.rng_seed);
         }
     }
@@ -1219,21 +1228,30 @@ impl AuxAudioSource for ChamberAudioMixer {
         let noise_mode = NoiseBedMode::from_u8(self.control.noise_mode.load(Ordering::Acquire));
         let binaural =
             BinauralBeatPreset::from_u8(self.control.binaural_preset.load(Ordering::Acquire));
-        let friction_raw = f32::from_bits(self.control.gaze_friction_level_bits.load(Ordering::Acquire));
+        let friction_raw = f32::from_bits(
+            self.control
+                .gaze_friction_level_bits
+                .load(Ordering::Acquire),
+        );
         let friction_target = if session_active && friction_raw.is_finite() {
             (friction_raw.clamp(0.0, 1.0) * session_scale).clamp(0.0, 1.0)
         } else {
             0.0
         };
-        let friction_pan_raw = f32::from_bits(self.control.gaze_friction_pan_bits.load(Ordering::Acquire));
+        let friction_pan_raw =
+            f32::from_bits(self.control.gaze_friction_pan_bits.load(Ordering::Acquire));
         let friction_pan = if friction_pan_raw.is_finite() {
             friction_pan_raw.clamp(-1.0, 1.0)
         } else {
             0.0
         };
-        let friction_harsh = session_active && self.control.gaze_harsh_aversion.load(Ordering::Acquire);
-        let comfort_duck_raw =
-            f32::from_bits(self.control.gaze_comfort_duck_gain_bits.load(Ordering::Acquire));
+        let friction_harsh =
+            session_active && self.control.gaze_harsh_aversion.load(Ordering::Acquire);
+        let comfort_duck_raw = f32::from_bits(
+            self.control
+                .gaze_comfort_duck_gain_bits
+                .load(Ordering::Acquire),
+        );
         let comfort_duck_target = if session_active && comfort_duck_raw.is_finite() {
             comfort_duck_raw.clamp(0.25, 1.0)
         } else {
@@ -1441,7 +1459,10 @@ mod tests {
         let _ = render_mixer_frames(&mut mixer, 12_000); // 250ms warmup
         let unducked = render_mixer_frames(&mut mixer, 24_000); // 500ms baseline
         let (unducked_rms, _) = rms_stereo(&unducked);
-        assert!(unducked_rms > 0.01, "ambient hum should be audible: {unducked_rms}");
+        assert!(
+            unducked_rms > 0.01,
+            "ambient hum should be audible: {unducked_rms}"
+        );
 
         // 2. Speech starts -> duck_gain ramps down to -6 dB (~0.501).
         control.sync_from_config(&cfg, true);
@@ -1486,7 +1507,10 @@ mod tests {
         let _ = render_mixer_frames(&mut mixer, 8_000);
         let pink_buf = render_mixer_frames(&mut mixer, 24_000);
         let (pl, pr) = rms_stereo(&pink_buf);
-        assert!(pl > 0.01 && pr > 0.01, "pink noise must render stereo audio: ({pl}, {pr})");
+        assert!(
+            pl > 0.01 && pr > 0.01,
+            "pink noise must render stereo audio: ({pl}, {pr})"
+        );
 
         // 2. Switch to Alpha 10 Hz binaural (200 Hz L / 210 Hz R) without noise.
         cfg.noise_mode = NoiseBedMode::Off;
@@ -1520,12 +1544,16 @@ mod tests {
         let _ = render_mixer_frames(&mut mixer, 24_000);
         let quiet = render_mixer_frames(&mut mixer, 4_800);
         let (ql, qr) = rms_stereo(&quiet);
-        assert!(ql < 1e-4 && qr < 1e-4, "disabled synth must decay to silence: ({ql}, {qr})");
+        assert!(
+            ql < 1e-4 && qr < 1e-4,
+            "disabled synth must decay to silence: ({ql}, {qr})"
+        );
     }
 
     #[test]
     fn mechanical_lock_in_release_and_aftercare_chime_sfx_render_with_spatial_pan() {
-        let (mut mixer, control, mut sfx_prod) = ChamberAudioMixer::create_pair(INTERNAL_SAMPLE_RATE);
+        let (mut mixer, control, mut sfx_prod) =
+            ChamberAudioMixer::create_pair(INTERNAL_SAMPLE_RATE);
         let cfg = ChamberAmbienceConfig {
             hum_enabled: false,
             sfx_gain: 0.60,
@@ -1535,22 +1563,39 @@ mod tests {
         control.sync_from_config(&cfg, false);
 
         // Left-panned HydraulicLatch -> Left RMS clearly exceeds Right RMS.
-        assert!(sfx_prod.try_push(ChamberSfxKind::HydraulicLatch { pan: -0.75 }).is_ok());
+        assert!(
+            sfx_prod
+                .try_push(ChamberSfxKind::HydraulicLatch { pan: -0.75 })
+                .is_ok()
+        );
         let latch_buf = render_mixer_frames(&mut mixer, 12_000);
         let (ll, lr) = rms_stereo(&latch_buf);
-        assert!(ll > lr * 2.0 && ll > 0.02, "left latch should pan left: L={ll}, R={lr}");
+        assert!(
+            ll > lr * 2.0 && ll > 0.02,
+            "left latch should pan left: L={ll}, R={lr}"
+        );
 
         // Right-panned HydraulicRelease -> Right RMS clearly exceeds Left RMS.
-        assert!(sfx_prod.try_push(ChamberSfxKind::HydraulicRelease { pan: 0.75 }).is_ok());
+        assert!(
+            sfx_prod
+                .try_push(ChamberSfxKind::HydraulicRelease { pan: 0.75 })
+                .is_ok()
+        );
         let rel_buf = render_mixer_frames(&mut mixer, 14_000);
         let (rl, rr) = rms_stereo(&rel_buf);
-        assert!(rr > rl * 2.0 && rr > 0.02, "right release should pan right: L={rl}, R={rr}");
+        assert!(
+            rr > rl * 2.0 && rr > 0.02,
+            "right release should pan right: L={rl}, R={rr}"
+        );
 
         // AftercareChime plays clearly even when session ambience is inactive.
         assert!(sfx_prod.try_push(ChamberSfxKind::AftercareChime).is_ok());
         let chime_buf = render_mixer_frames(&mut mixer, 48_000);
         let (cl, cr) = rms_stereo(&chime_buf);
-        assert!(cl > 0.02 && cr > 0.02, "aftercare chime must be audible: L={cl}, R={cr}");
+        assert!(
+            cl > 0.02 && cr > 0.02,
+            "aftercare chime must be audible: L={cl}, R={cr}"
+        );
     }
 
     #[test]
@@ -1563,7 +1608,8 @@ mod tests {
         clock.set_user_gain(0.8);
         let cb_control = Arc::new(AudioCallbackControl::new());
 
-        let (mixer, mixer_control, _sfx_prod) = ChamberAudioMixer::create_pair(INTERNAL_SAMPLE_RATE);
+        let (mixer, mixer_control, _sfx_prod) =
+            ChamberAudioMixer::create_pair(INTERNAL_SAMPLE_RATE);
         mixer_control.sync_from_config(
             &ChamberAmbienceConfig {
                 hum_enabled: true,
@@ -1600,7 +1646,11 @@ mod tests {
                 tap_samples.push(s);
             }
         }
-        let tap_peak = tap_samples.iter().copied().map(f32::abs).fold(0.0_f32, f32::max);
+        let tap_peak = tap_samples
+            .iter()
+            .copied()
+            .map(f32::abs)
+            .fold(0.0_f32, f32::max);
         assert!(
             tap_peak < 1e-6,
             "DspAudioTap must contain ONLY primary media (no aux feedback), got peak {tap_peak}"
@@ -1612,7 +1662,10 @@ mod tests {
         processor.render_stereo_48k(&mut fade_out);
         let tail = &fade_out[fade_out.len() - 400..];
         let tail_peak = tail.iter().copied().map(f32::abs).fold(0.0_f32, f32::max);
-        assert_eq!(tail_peak, 0.0, "Emergency safeword must fade aux bus cleanly to 0.0");
+        assert_eq!(
+            tail_peak, 0.0,
+            "Emergency safeword must fade aux bus cleanly to 0.0"
+        );
     }
 
     #[test]
@@ -1628,19 +1681,28 @@ mod tests {
             speech_buf[i * 2 + 1] = s;
         }
         echo.observe_dry_stereo(&speech_buf, true, true);
-        assert!(!echo.is_playing(), "echo must wait for voice_active falling edge");
+        assert!(
+            !echo.is_playing(),
+            "echo must wait for voice_active falling edge"
+        );
 
         // 2. voice_active transitions true -> false -> whispered tail playback starts!
         let silence = [0.0_f32; 512];
         echo.observe_dry_stereo(&silence, false, true);
-        assert!(echo.is_playing(), "echo should trigger after >= 0.8s phrase ends");
+        assert!(
+            echo.is_playing(),
+            "echo should trigger after >= 0.8s phrase ends"
+        );
 
         let mut peak = 0.0_f32;
         for _ in 0..(sr as usize / 2) {
             let (l, r) = echo.tick(true, 1.0);
             peak = peak.max(l.abs()).max(r.abs());
         }
-        assert!(peak > 0.005, "whispered echo should be softly audible; peak={peak}");
+        assert!(
+            peak > 0.005,
+            "whispered echo should be softly audible; peak={peak}"
+        );
         assert!(
             peak <= WHISPER_ECHO_MAX_GAIN + 1e-5,
             "whispered echo peak ({peak}) exceeded -18 dB ceiling ({WHISPER_ECHO_MAX_GAIN})"
@@ -1662,7 +1724,8 @@ mod tests {
     }
 
     #[test]
-    fn dual_tap_cognitive_overload_staggers_320ms_l_680ms_r_caps_minus_16db_and_silences_within_150ms() {
+    fn dual_tap_cognitive_overload_staggers_320ms_l_680ms_r_caps_minus_16db_and_silences_within_150ms()
+     {
         let sr = INTERNAL_SAMPLE_RATE;
         let mut echo = WhisperEchoProcessor::new(sr);
         let block_frames = 480_usize; // 10ms blocks
@@ -1838,10 +1901,7 @@ mod tests {
         };
         control.sync_from_config(&cfg, false);
         let warm_buf = render_mixer_frames(&mut mixer, 12_000);
-        let warm_rms = (warm_buf[12_000..]
-            .iter()
-            .map(|v| v * v)
-            .sum::<f32>()
+        let warm_rms = (warm_buf[12_000..].iter().map(|v| v * v).sum::<f32>()
             / (warm_buf.len() - 12_000) as f32)
             .sqrt();
 
@@ -1849,10 +1909,7 @@ mod tests {
         cfg.gaze_comfort_duck_gain = 0.251_188_64;
         control.sync_from_config(&cfg, false);
         let ducked_buf = render_mixer_frames(&mut mixer, 12_000);
-        let ducked_rms = (ducked_buf[12_000..]
-            .iter()
-            .map(|v| v * v)
-            .sum::<f32>()
+        let ducked_rms = (ducked_buf[12_000..].iter().map(|v| v * v).sum::<f32>()
             / (ducked_buf.len() - 12_000) as f32)
             .sqrt();
         assert!(
@@ -1901,7 +1958,8 @@ mod tests {
     }
 
     #[test]
-    fn aux_chamber_mixer_continues_rendering_while_primary_processor_is_idle_and_obeys_emergency_fade() {
+    fn aux_chamber_mixer_continues_rendering_while_primary_processor_is_idle_and_obeys_emergency_fade()
+     {
         let pcm_rb = HeapRb::<f32>::new(48_000);
         let (_pcm_prod, pcm_cons) = pcm_rb.split();
         let (tap_prod, _dsp_tap) = DspAudioTap::create_pair();
@@ -1954,7 +2012,8 @@ mod tests {
 
     #[test]
     fn reception_step_chime_and_door_unlock_render_cleanly_within_minus_16db_cap() {
-        let (mut mixer, control, mut sfx_prod) = ChamberAudioMixer::create_pair(INTERNAL_SAMPLE_RATE);
+        let (mut mixer, control, mut sfx_prod) =
+            ChamberAudioMixer::create_pair(INTERNAL_SAMPLE_RATE);
         control.sync_from_config(
             &ChamberAmbienceConfig {
                 session_ambience_active: false,
@@ -1971,12 +2030,10 @@ mod tests {
         ] {
             assert!(sfx_prod.try_push(kind).is_ok());
             let active = render_mixer_frames(&mut mixer, 40_000);
-            let peak = active
-                .iter()
-                .fold(0.0_f32, |acc, &s| {
-                    assert!(s.is_finite(), "Reception SFX sample must be finite");
-                    acc.max(s.abs())
-                });
+            let peak = active.iter().fold(0.0_f32, |acc, &s| {
+                assert!(s.is_finite(), "Reception SFX sample must be finite");
+                acc.max(s.abs())
+            });
             assert!(
                 peak > 0.005 && peak <= minus_16db_linear,
                 "{kind:?} peak={peak} exceeded <= -16 dB ({minus_16db_linear}) or was silent"

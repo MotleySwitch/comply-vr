@@ -96,7 +96,14 @@ pub fn despawn_emergency_safeword_button(
 /// Polls clicks on `EmergencySafewordButton` in `PreUpdate` before `ComplySet::SafetyWatchdog`
 /// so pressing it triggers a 1-frame `EmergencyEjectEvent` and `150ms` audio silence.
 pub fn handle_emergency_safeword_button(
-    mut interactions: Query<(&Interaction, &mut BackgroundColor), (With<Button>, With<EmergencySafewordButton>, Changed<Interaction>)>,
+    mut interactions: Query<
+        (&Interaction, &mut BackgroundColor),
+        (
+            With<Button>,
+            With<EmergencySafewordButton>,
+            Changed<Interaction>,
+        ),
+    >,
     mut safeword_input: ResMut<SafewordInputState>,
 ) {
     for (interaction, mut bg) in &mut interactions {
@@ -322,7 +329,10 @@ fn spawn_safe_room_button(
 
 pub fn handle_safe_room_interactions(
     keys: Option<Res<ButtonInput<KeyCode>>>,
-    mut interactions: Query<(&Interaction, &SafeRoomAction, &mut BackgroundColor), Changed<Interaction>>,
+    mut interactions: Query<
+        (&Interaction, &SafeRoomAction, &mut BackgroundColor),
+        Changed<Interaction>,
+    >,
     mut transitions: MessageWriter<RequestSessionTransition>,
     mut app_exit: MessageWriter<AppExit>,
 ) {
@@ -352,8 +362,7 @@ pub fn handle_safe_room_interactions(
     }
 
     if let Some(keys) = keys {
-        let ctrl_held =
-            keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight);
+        let ctrl_held = keys.pressed(KeyCode::ControlLeft) || keys.pressed(KeyCode::ControlRight);
         if keys.just_pressed(KeyCode::KeyL) || keys.just_pressed(KeyCode::Enter) {
             transitions.write(RequestSessionTransition::to(SessionState::IntakeLobby));
         } else if ctrl_held && keys.just_pressed(KeyCode::KeyQ) {
@@ -390,14 +399,19 @@ mod tests {
     use bevy::ecs::schedule::IntoScheduleConfigs;
     use bevy::ecs::system::RunSystemOnce;
     use bevy::time::{TimePlugin, TimeUpdateStrategy};
-    use comply_safety::{ComplySafetyPlugin, ComplySet, ProfilePath, SafetyConfig, SafewordTriggerReason, SafetyWatchdogState};
+    use comply_safety::{
+        ComplySafetyPlugin, ComplySet, ProfilePath, SafetyConfig, SafetyWatchdogState,
+        SafewordTriggerReason,
+    };
     use std::time::Duration;
 
     #[test]
     fn emergency_safeword_button_press_triggers_instant_eject_in_one_frame() {
         let mut app = App::new();
         app.insert_resource(ProfilePath(None))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(16)))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                16,
+            )))
             .add_plugins((TimePlugin, ComplySafetyPlugin))
             .add_systems(
                 bevy::app::PreUpdate,

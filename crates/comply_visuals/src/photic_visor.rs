@@ -15,7 +15,6 @@ use bevy::ecs::system::{Commands, Query, Res, ResMut};
 use bevy::math::Quat;
 use bevy::mesh::Mesh;
 use bevy::pbr::{MeshMaterial3d, StandardMaterial};
-use bevy::transform::components::Transform;
 use bevy::render::extract_component::{
     ComponentUniforms, DynamicUniformIndex, ExtractComponent, ExtractComponentPlugin,
     UniformComponentPlugin,
@@ -35,6 +34,7 @@ use bevy::render::{GpuResourceAppExt, Render, RenderApp, RenderStartup, RenderSy
 use bevy::shader::Shader;
 use bevy::state::state::State;
 use bevy::time::Time;
+use bevy::transform::components::Transform;
 use comply_director::{ConditioningState, LifecycleProgress, SessionState};
 use comply_dsp::ChamberAmbienceConfig;
 use comply_safety::{
@@ -150,14 +150,15 @@ pub struct PhoticVisorPlugin;
 
 impl Plugin for PhoticVisorPlugin {
     fn build(&self, app: &mut App) {
-        let shader_handle = if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
-            Some(shaders.add(Shader::from_wgsl(
-                PHOTIC_VISOR_WGSL,
-                "assets/shaders/photic_visor.wgsl",
-            )))
-        } else {
-            None
-        };
+        let shader_handle =
+            if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
+                Some(shaders.add(Shader::from_wgsl(
+                    PHOTIC_VISOR_WGSL,
+                    "assets/shaders/photic_visor.wgsl",
+                )))
+            } else {
+                None
+            };
 
         app.init_resource::<PhoticVisorRuntime>()
             .add_plugins((
@@ -210,7 +211,9 @@ fn attach_photic_visor_to_cameras(
     cameras: Query<Entity, (With<Camera3d>, Without<PhoticVisorSettings>)>,
 ) {
     for entity in &cameras {
-        commands.entity(entity).insert(PhoticVisorSettings::default());
+        commands
+            .entity(entity)
+            .insert(PhoticVisorSettings::default());
     }
 }
 
@@ -399,7 +402,9 @@ fn sync_photic_visor_settings(
 
     let left_p = cfg.waveform.evaluate(runtime.phase_rad);
     let right_p = match cfg.display_mode {
-        PhoticDisplayMode::DualHemisphereAlternating => cfg.waveform.evaluate(runtime.phase_rad + PI),
+        PhoticDisplayMode::DualHemisphereAlternating => {
+            cfg.waveform.evaluate(runtime.phase_rad + PI)
+        }
         _ => left_p,
     };
     let ramp_t = (runtime.ramp_in_secs / PHOTIC_RAMP_IN_SECS).clamp(0.0, 1.0);
@@ -505,8 +510,22 @@ fn sync_entrainment_headset_rig(
     runtime: Res<PhoticVisorRuntime>,
     visualizer: Option<Res<VisualizerConfig>>,
     mut materials: Option<ResMut<Assets<StandardMaterial>>>,
-    root_q: Query<&Transform, (With<RigRoot>, Without<RigHead>, Without<EntrainmentHeadsetRig>)>,
-    head_q: Query<&Transform, (With<RigHead>, Without<RigRoot>, Without<EntrainmentHeadsetRig>)>,
+    root_q: Query<
+        &Transform,
+        (
+            With<RigRoot>,
+            Without<RigHead>,
+            Without<EntrainmentHeadsetRig>,
+        ),
+    >,
+    head_q: Query<
+        &Transform,
+        (
+            With<RigHead>,
+            Without<RigRoot>,
+            Without<EntrainmentHeadsetRig>,
+        ),
+    >,
     mut rigs: Query<
         (&EntrainmentHeadsetRig, &mut Transform, &mut Visibility),
         (Without<RigRoot>, Without<RigHead>),
@@ -569,11 +588,12 @@ fn sync_entrainment_headset_rig(
         (0.0, 0.0, 0.0)
     };
 
-    let cowl_alpha = if show && cfg.block_peripheral_vision && current != SessionState::PausedSafeOverlay {
-        runtime.mask_occlusion.clamp(0.0, 1.0)
-    } else {
-        0.0
-    };
+    let cowl_alpha =
+        if show && cfg.block_peripheral_vision && current != SessionState::PausedSafeOverlay {
+            runtime.mask_occlusion.clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
     let desired_cowl_vis = if cowl_alpha > 0.005 {
         Visibility::Inherited
     } else {
@@ -615,8 +635,8 @@ fn sync_entrainment_headset_rig(
             continue;
         }
         let local_pos = rig.retracted_offset.lerp(rig.lowered_offset, descent_t);
-        let local_pitch = rig.retracted_pitch_rad
-            + (rig.lowered_pitch_rad - rig.retracted_pitch_rad) * descent_t;
+        let local_pitch =
+            rig.retracted_pitch_rad + (rig.lowered_pitch_rad - rig.retracted_pitch_rad) * descent_t;
         let local_tf = Transform::from_translation(local_pos)
             .with_rotation(Quat::from_rotation_x(local_pitch));
         *tf = head_tf.mul_transform(local_tf);
@@ -835,12 +855,20 @@ mod tests {
         app.update();
         app.update();
         assert_eq!(
-            app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap().intensity,
+            app.world()
+                .entity(cam_l)
+                .get::<PhoticVisorSettings>()
+                .unwrap()
+                .intensity,
             0.0,
             "locked waiver must keep photic visor intensity at exact 0.0"
         );
         assert_eq!(
-            app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap().occlusion_strength,
+            app.world()
+                .entity(cam_l)
+                .get::<PhoticVisorSettings>()
+                .unwrap()
+                .occlusion_strength,
             0.0,
             "locked waiver must keep peripheral occlusion at exact 0.0"
         );
@@ -864,10 +892,25 @@ mod tests {
         for _ in 0..10 {
             app.update();
         }
-        let mid_l = *app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap();
-        let mid_r = *app.world().entity(cam_r).get::<PhoticVisorSettings>().unwrap();
-        assert!(mid_l.intensity > 0.0 && mid_l.intensity < 0.06, "8s soft ramp-in active: {}", mid_l.intensity);
-        assert_eq!(mid_l.occlusion_strength, 1.0, "peripheral block stays 1.0 immediately in ConditioningActive");
+        let mid_l = *app
+            .world()
+            .entity(cam_l)
+            .get::<PhoticVisorSettings>()
+            .unwrap();
+        let mid_r = *app
+            .world()
+            .entity(cam_r)
+            .get::<PhoticVisorSettings>()
+            .unwrap();
+        assert!(
+            mid_l.intensity > 0.0 && mid_l.intensity < 0.06,
+            "8s soft ramp-in active: {}",
+            mid_l.intensity
+        );
+        assert_eq!(
+            mid_l.occlusion_strength, 1.0,
+            "peripheral block stays 1.0 immediately in ConditioningActive"
+        );
         assert_eq!(mid_l.stereo_eye_flag, -1.0);
         assert_eq!(mid_r.stereo_eye_flag, 1.0);
         assert!(
@@ -883,7 +926,11 @@ mod tests {
         for _ in 0..80 {
             app.update();
         }
-        let full = *app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap();
+        let full = *app
+            .world()
+            .entity(cam_l)
+            .get::<PhoticVisorSettings>()
+            .unwrap();
         assert!((full.intensity - 0.30).abs() < 1e-4);
 
         // Toggling block_peripheral_vision off disables occlusion immediately while keeping visor active;
@@ -893,7 +940,11 @@ mod tests {
             .block_peripheral_vision = false;
         app.update();
         assert_eq!(
-            app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap().occlusion_strength,
+            app.world()
+                .entity(cam_l)
+                .get::<PhoticVisorSettings>()
+                .unwrap()
+                .occlusion_strength,
             0.0
         );
         app.world_mut()
@@ -914,7 +965,11 @@ mod tests {
             app.update();
         }
         assert_eq!(
-            app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap().occlusion_strength,
+            app.world()
+                .entity(cam_l)
+                .get::<PhoticVisorSettings>()
+                .unwrap()
+                .occlusion_strength,
             1.0
         );
 
@@ -960,11 +1015,19 @@ mod tests {
         app.update();
         app.update();
         assert_eq!(
-            app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap().intensity,
+            app.world()
+                .entity(cam_l)
+                .get::<PhoticVisorSettings>()
+                .unwrap()
+                .intensity,
             0.0
         );
         assert_eq!(
-            app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap().occlusion_strength,
+            app.world()
+                .entity(cam_l)
+                .get::<PhoticVisorSettings>()
+                .unwrap()
+                .occlusion_strength,
             0.0
         );
 
@@ -976,21 +1039,35 @@ mod tests {
             app.update();
         }
         assert_eq!(
-            app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap().occlusion_strength,
+            app.world()
+                .entity(cam_l)
+                .get::<PhoticVisorSettings>()
+                .unwrap()
+                .occlusion_strength,
             1.0
         );
         app.world_mut().write_message(EmergencyEjectEvent);
         app.update();
         assert_eq!(
-            app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap().intensity,
+            app.world()
+                .entity(cam_l)
+                .get::<PhoticVisorSettings>()
+                .unwrap()
+                .intensity,
             0.0
         );
         assert_eq!(
-            app.world().entity(cam_l).get::<PhoticVisorSettings>().unwrap().occlusion_strength,
+            app.world()
+                .entity(cam_l)
+                .get::<PhoticVisorSettings>()
+                .unwrap()
+                .occlusion_strength,
             0.0
         );
         assert!(
-            !app.world().resource::<EntrainmentUnlockState>().unlocked_for_session,
+            !app.world()
+                .resource::<EntrainmentUnlockState>()
+                .unlocked_for_session,
             "EmergencyEjectEvent must revoke session photic waiver"
         );
         assert!(
@@ -1141,10 +1218,7 @@ mod tests {
                 settings.lens_radius,
                 settings.breath_condensation,
             ];
-            let raw_bytes: Vec<u8> = uniform_bytes
-                .iter()
-                .flat_map(|f| f.to_le_bytes())
-                .collect();
+            let raw_bytes: Vec<u8> = uniform_bytes.iter().flat_map(|f| f.to_le_bytes()).collect();
             let ubuf = device.create_buffer(&wgpu::BufferDescriptor {
                 label: Some("photic_ubuf"),
                 size: raw_bytes.len() as u64,
@@ -1241,8 +1315,15 @@ mod tests {
             stereo_eye_flag: 0.0,
             ..Default::default()
         });
-        assert_eq!(ring_center[1], 16, "PeripheralRing must leave center completely clear");
-        assert!(ring_corner[1] > 80, "PeripheralRing outer halo should glow; got {}", ring_corner[1]);
+        assert_eq!(
+            ring_center[1], 16,
+            "PeripheralRing must leave center completely clear"
+        );
+        assert!(
+            ring_corner[1] > 80,
+            "PeripheralRing outer halo should glow; got {}",
+            ring_corner[1]
+        );
 
         // 2. GanzfeldWash (open frame): center also glows softly.
         let (ganz_center, _) = render_and_sample(PhoticVisorSettings {
@@ -1256,7 +1337,11 @@ mod tests {
             stereo_eye_flag: 0.0,
             ..Default::default()
         });
-        assert!(ganz_center[1] > 80, "GanzfeldWash must illuminate center; got {}", ganz_center[1]);
+        assert!(
+            ganz_center[1] > 80,
+            "GanzfeldWash must illuminate center; got {}",
+            ganz_center[1]
+        );
 
         // 3. DualHemisphereAlternating: Left eye bright (left_pulse=1.0), Right eye dark (right_pulse=0.0)!
         let (_, left_eye_px) = render_and_sample(PhoticVisorSettings {
@@ -1295,7 +1380,10 @@ mod tests {
             occlusion_strength: 1.0,
             ..Default::default()
         });
-        assert_eq!(sealed_idle_center[1], 16, "Light-seal must keep visor aperture center open");
+        assert_eq!(
+            sealed_idle_center[1], 16,
+            "Light-seal must keep visor aperture center open"
+        );
         assert!(
             sealed_idle_corner[0] <= 1 && sealed_idle_corner[1] <= 1 && sealed_idle_corner[2] <= 1,
             "Light-seal must black out peripheral pixels outside visor aperture even at intensity=0; got {sealed_idle_corner:?}"
@@ -1313,7 +1401,10 @@ mod tests {
             occlusion_strength: 1.0,
             ..Default::default()
         });
-        assert_eq!(sealed_glow_center[1], 16, "Sealed PeripheralRing must still leave center clear");
+        assert_eq!(
+            sealed_glow_center[1], 16,
+            "Sealed PeripheralRing must still leave center clear"
+        );
         assert!(
             sealed_glow_corner[1] <= 2,
             "Sealed visor must not bleed glow outside matte-black peripheral seal; got {sealed_glow_corner:?}"
@@ -1331,10 +1422,24 @@ mod tests {
             lens_radius: GAS_MASK_MONO_LENS_RADIUS,
             ..Default::default()
         });
-        assert_eq!(px_at(&gas_mono_idle, 32, 32)[1], 16, "Gas mask mono center remains clear");
-        assert_eq!(px_at(&gas_mono_idle, 22, 31)[1], 16, "Gas mask left lens center remains clear");
-        assert!(px_at(&gas_mono_idle, 2, 2)[1] <= 1, "Gas mask outer corner must black out");
-        assert!(px_at(&gas_mono_idle, 32, 6)[1] <= 2, "Gas mask top nose-bridge notch must black out");
+        assert_eq!(
+            px_at(&gas_mono_idle, 32, 32)[1],
+            16,
+            "Gas mask mono center remains clear"
+        );
+        assert_eq!(
+            px_at(&gas_mono_idle, 22, 31)[1],
+            16,
+            "Gas mask left lens center remains clear"
+        );
+        assert!(
+            px_at(&gas_mono_idle, 2, 2)[1] <= 1,
+            "Gas mask outer corner must black out"
+        );
+        assert!(
+            px_at(&gas_mono_idle, 32, 6)[1] <= 2,
+            "Gas mask top nose-bridge notch must black out"
+        );
 
         let gas_mono_ring = render_image(PhoticVisorSettings {
             intensity: 0.50,
@@ -1351,13 +1456,20 @@ mod tests {
             lens_radius: GAS_MASK_MONO_LENS_RADIUS,
             ..Default::default()
         });
-        assert_eq!(px_at(&gas_mono_ring, 22, 31)[1], 16, "Gas mask PeripheralRing leaves lens interior crisp");
+        assert_eq!(
+            px_at(&gas_mono_ring, 22, 31)[1],
+            16,
+            "Gas mask PeripheralRing leaves lens interior crisp"
+        );
         assert!(
             px_at(&gas_mono_ring, 5, 31)[1] > 60,
             "Gas mask PeripheralRing glows along outer circular eyepiece rim; got {:?}",
             px_at(&gas_mono_ring, 5, 31)
         );
-        assert!(px_at(&gas_mono_ring, 2, 2)[1] <= 2, "Gas mask ring must not bleed past seal");
+        assert!(
+            px_at(&gas_mono_ring, 2, 2)[1] <= 2,
+            "Gas mask ring must not bleed past seal"
+        );
 
         // Stereo VR Gas Mask (`±1.0`): asymmetrical medial nose-bridge shadow on inner lower quadrant,
         // and immediate restoration when `occlusion_strength: 0.0`.
@@ -1393,12 +1505,17 @@ mod tests {
             stereo_eye_flag: 0.0,
             ..Default::default()
         });
-        assert_eq!(px_at(&gas_open, 2, 2)[1], 16, "occlusion=0 restores full scene immediately");
+        assert_eq!(
+            px_at(&gas_open, 2, 2)[1],
+            16,
+            "occlusion=0 restores full scene immediately"
+        );
     }
 
     #[test]
     fn entrainment_headset_rig_lowers_over_eyes_pulses_bilaterally_and_hides_on_eject() {
-        use std::time::Duration;
+        use crate::procedural_materials::RestraintTheme;
+        use crate::restraint_models::spawn_entrainment_headset_rig;
         use bevy::math::Vec3;
         use bevy::mesh::Mesh;
         use bevy::state::app::AppExtStates;
@@ -1406,8 +1523,7 @@ mod tests {
         use bevy::state::state::NextState;
         use bevy::time::{TimePlugin, TimeUpdateStrategy};
         use comply_safety::{ComplySafetyPlugin, EmergencyEjectEvent};
-        use crate::procedural_materials::RestraintTheme;
-        use crate::restraint_models::spawn_entrainment_headset_rig;
+        use std::time::Duration;
 
         let mut app = App::new();
         app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
@@ -1580,7 +1696,12 @@ mod tests {
             right_em
         );
         assert!(
-            mats.get(&cowl_mat_handle).unwrap().base_color.to_srgba().alpha >= 0.99,
+            mats.get(&cowl_mat_handle)
+                .unwrap()
+                .base_color
+                .to_srgba()
+                .alpha
+                >= 0.99,
             "cowl reaches full opaque alpha after fade-in"
         );
 
@@ -1640,12 +1761,20 @@ mod tests {
             .expect("cowl present");
         assert_eq!(cowl_vis_eject, Visibility::Hidden);
         let mats = app.world().resource::<Assets<StandardMaterial>>();
-        assert_eq!(mats.get(&rig_comp.left_led_material).unwrap().emissive.green, 0.0);
+        assert_eq!(
+            mats.get(&rig_comp.left_led_material)
+                .unwrap()
+                .emissive
+                .green,
+            0.0
+        );
     }
 
     #[test]
     fn entrainment_headset_switches_styles_mid_session_and_stays_in_triangle_budget() {
-        use std::time::Duration;
+        use crate::chamber::MAX_CHAMBER_TRIANGLE_BUDGET;
+        use crate::procedural_materials::RestraintTheme;
+        use crate::restraint_models::spawn_entrainment_headset_rig;
         use bevy::math::Vec3;
         use bevy::mesh::{Mesh, Mesh3d};
         use bevy::state::app::AppExtStates;
@@ -1653,9 +1782,7 @@ mod tests {
         use bevy::state::state::NextState;
         use bevy::time::{TimePlugin, TimeUpdateStrategy};
         use comply_safety::ComplySafetyPlugin;
-        use crate::chamber::MAX_CHAMBER_TRIANGLE_BUDGET;
-        use crate::procedural_materials::RestraintTheme;
-        use crate::restraint_models::spawn_entrainment_headset_rig;
+        use std::time::Duration;
 
         let mut app = App::new();
         app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
@@ -1741,7 +1868,10 @@ mod tests {
             .query_filtered::<Entity, With<EntrainmentLightSealCowl>>()
             .iter(app.world())
             .count();
-        assert_eq!(cowl_count, 1, "style switch must leave exactly one cowl entity");
+        assert_eq!(
+            cowl_count, 1,
+            "style switch must leave exactly one cowl entity"
+        );
 
         let part_tris: usize = {
             let mut q = app.world_mut().query::<(&EntrainmentVisorPart, &Mesh3d)>();

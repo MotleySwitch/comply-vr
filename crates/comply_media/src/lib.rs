@@ -47,8 +47,7 @@ pub use sidecar::{
     parse_lrc, parse_srt, sidecar_kind_from_filename,
 };
 pub use video_decoder::{
-    VideoBackendPreference, VideoDecoderCommand, VideoDecoderWorker,
-    active_video_backend_summary,
+    VideoBackendPreference, VideoDecoderCommand, VideoDecoderWorker, active_video_backend_summary,
 };
 pub use video_frame::{
     AV_SYNC_TOLERANCE_SECS, BoundedVideoFrameQueue, Nv12Frame, VIDEO_FRAME_QUEUE_CAPACITY,
@@ -62,7 +61,8 @@ pub use video_projection::{
 pub use web_video::WebVideoFrameState;
 
 /// Supported audio file extensions for pure-Rust Symphonia playback.
-pub const SUPPORTED_AUDIO_EXTENSIONS: &[&str] = &["mp3", "flac", "ogg", "wav", "m4a", "aac", "opus"];
+pub const SUPPORTED_AUDIO_EXTENSIONS: &[&str] =
+    &["mp3", "flac", "ogg", "wav", "m4a", "aac", "opus"];
 
 /// Supported video file extensions decoded via Windows Media Foundation (`video-windows-mf`) or FFmpeg.
 pub const SUPPORTED_VIDEO_EXTENSIONS: &[&str] = &["mp4", "m4v", "mkv", "webm", "mov", "wmv"];
@@ -171,7 +171,9 @@ pub enum MediaTransportCommand {
     Pause,
     TogglePlayPause,
     SeekSecs(f64),
-    Stop { fade_ms: u32 },
+    Stop {
+        fade_ms: u32,
+    },
     /// Completely unloads any prior media/sidecar so open-ended sessions run cleanly media-free (`FEAT-46`).
     Unload,
     SetVolume(f32),
@@ -236,8 +238,7 @@ impl Plugin for ComplyMediaPlugin {
         let (tap_prod, dsp_tap) = DspAudioTap::create_pair();
         let video_queue = BoundedVideoFrameQueue::new(VIDEO_FRAME_QUEUE_CAPACITY);
 
-        let audio_worker =
-            AudioDecoderWorker::spawn(pcm_prod, clock.clone(), Arc::clone(&control));
+        let audio_worker = AudioDecoderWorker::spawn(pcm_prod, clock.clone(), Arc::clone(&control));
         let video_worker = VideoDecoderWorker::spawn_with_backend(
             video_queue.clone(),
             clock.clone(),
@@ -989,18 +990,15 @@ mod tests {
             .write_message(MediaTransportCommand::SetVolume(1.0));
         app.update();
         let cap = app.world().resource::<SafetyConfig>().master_volume_cap;
-        assert!(
-            (app.world().resource::<MediaClock>().effective_target_gain() - cap).abs() < 1e-6
-        );
+        assert!((app.world().resource::<MediaClock>().effective_target_gain() - cap).abs() < 1e-6);
 
         // Emit AudioSafetyFadeCommand (as SafetyWatchdogPlugin does on safeword).
         app.world_mut()
             .resource_mut::<SafetyConfig>()
             .emergency_triggered = true;
-        app.world_mut()
-            .write_message(AudioSafetyFadeCommand {
-                fade_duration_ms: 150,
-            });
+        app.world_mut().write_message(AudioSafetyFadeCommand {
+            fade_duration_ms: 150,
+        });
         app.update();
 
         // Drive headless processor so it executes the fade command.
@@ -1035,8 +1033,7 @@ mod tests {
             clock.set_state(PlaybackState::Paused);
         }
 
-        app.world_mut()
-            .write_message(MediaTransportCommand::Unload);
+        app.world_mut().write_message(MediaTransportCommand::Unload);
         app.update();
 
         {
@@ -1044,7 +1041,10 @@ mod tests {
             assert_eq!(session.path, None);
             assert_eq!(session.kind, MediaKind::None);
             assert_eq!(session.last_error, None);
-            assert_eq!(app.world().resource::<CueTimeline>().kind, SidecarKind::None);
+            assert_eq!(
+                app.world().resource::<CueTimeline>().kind,
+                SidecarKind::None
+            );
             let clock = app.world().resource::<MediaClock>();
             assert_eq!(clock.duration_secs(), None);
             assert_eq!(clock.position_secs(), 0.0);
@@ -1146,11 +1146,13 @@ mod tests {
         assert_eq!(ended_msgs.len(), 1);
 
         // Unload clears memory player, session, clock, and manual sidecar cleanly.
-        app.world_mut()
-            .write_message(MediaTransportCommand::Unload);
+        app.world_mut().write_message(MediaTransportCommand::Unload);
         app.update();
         assert_eq!(app.world().resource::<MediaSessionHandle>().path, None);
-        assert_eq!(app.world().resource::<CueTimeline>().kind, SidecarKind::None);
+        assert_eq!(
+            app.world().resource::<CueTimeline>().kind,
+            SidecarKind::None
+        );
         assert_eq!(
             app.world().resource::<MediaClock>().state(),
             PlaybackState::Stopped
@@ -1220,11 +1222,13 @@ mod tests {
         );
         assert!(app.world().resource::<WebVideoFrameState>().active);
 
-        app.world_mut()
-            .write_message(MediaTransportCommand::Unload);
+        app.world_mut().write_message(MediaTransportCommand::Unload);
         app.update();
         assert!(!app.world().resource::<WebVideoFrameState>().active);
-        assert_eq!(app.world().resource::<MediaSessionHandle>().kind, MediaKind::None);
+        assert_eq!(
+            app.world().resource::<MediaSessionHandle>().kind,
+            MediaKind::None
+        );
         assert_eq!(app.world().resource::<MediaSessionHandle>().path, None);
 
         // Reload 360 TB clip and verify AudioSafetyFadeCommand clears WebVideoFrameState.

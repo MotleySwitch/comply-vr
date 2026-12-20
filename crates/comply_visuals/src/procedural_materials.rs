@@ -1,9 +1,7 @@
 use bevy::asset::{Assets, Handle, RenderAssetUsages};
 use bevy::color::{Color, LinearRgba};
 use bevy::ecs::resource::Resource;
-use bevy::image::{
-    Image, ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor,
-};
+use bevy::image::{Image, ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
 use bevy::pbr::StandardMaterial;
 use bevy::render::render_resource::{Extent3d, TextureDimension, TextureFormat};
 
@@ -28,7 +26,9 @@ pub struct ProceduralSurfaceTextures {
 /// Deterministic fast 2D hash returning `[0.0, 1.0)`.
 #[inline]
 fn hash2(x: u32, y: u32) -> f32 {
-    let mut n = x.wrapping_mul(374_761_393).wrapping_add(y.wrapping_mul(668_265_263));
+    let mut n = x
+        .wrapping_mul(374_761_393)
+        .wrapping_add(y.wrapping_mul(668_265_263));
     n = (n ^ (n >> 13)).wrapping_mul(1_274_126_177);
     ((n ^ (n >> 16)) & 0x00FF_FFFF) as f32 / 16_777_216.0
 }
@@ -192,15 +192,24 @@ impl ProceduralSurfaceTextures {
                 let v = (y as f32 / SIZE as f32) * 6.0;
                 let seam_x = (u.fract() - 0.5).abs();
                 let seam_y = (v.fract() - 0.5).abs();
-                let seam = if seam_x > 0.48 || seam_y > 0.48 { 0.86 } else { 1.0 };
+                let seam = if seam_x > 0.48 || seam_y > 0.48 {
+                    0.86
+                } else {
+                    1.0
+                };
                 // Ultra-smooth organic rubber ripple for realistic wet-gloss highlights.
-                let ripple = (u * std::f32::consts::TAU).sin() * (v * std::f32::consts::TAU).cos() * 0.025;
+                let ripple =
+                    (u * std::f32::consts::TAU).sin() * (v * std::f32::consts::TAU).cos() * 0.025;
                 let micro = hash2(x / 2, y / 2) * 0.015;
                 let idx = (y as usize) * s + (x as usize);
                 latex_h[idx] = (0.94 + ripple + micro) * seam;
 
                 // Low roughness (~0.10–0.15) on panels, slightly satin inside panel seams.
-                let rough = if seam < 0.95 { 0.34 } else { (0.11 + micro * 1.4).clamp(0.08, 0.18) };
+                let rough = if seam < 0.95 {
+                    0.34
+                } else {
+                    (0.11 + micro * 1.4).clamp(0.08, 0.18)
+                };
                 let px = idx * 4;
                 latex_mr[px] = 255;
                 latex_mr[px + 1] = (rough * 255.0).round() as u8;
@@ -244,7 +253,8 @@ impl ProceduralSurfaceTextures {
         let vinyl_normal_rgba = heightfield_to_normal_rgba(SIZE, &vinyl_h, 1.95);
 
         Self {
-            brushed_metal_normal: images.add(build_tiled_linear_rgba_image(SIZE, metal_normal_rgba)),
+            brushed_metal_normal: images
+                .add(build_tiled_linear_rgba_image(SIZE, metal_normal_rgba)),
             brushed_metal_mr: images.add(build_tiled_linear_rgba_image(SIZE, metal_mr)),
             perforated_pad_normal: images.add(build_tiled_linear_rgba_image(SIZE, pad_normal_rgba)),
             perforated_pad_mr: images.add(build_tiled_linear_rgba_image(SIZE, pad_mr)),
@@ -254,7 +264,8 @@ impl ProceduralSurfaceTextures {
             quilted_velvet_mr: images.add(build_tiled_linear_rgba_image(SIZE, velvet_mr)),
             wet_latex_normal: images.add(build_tiled_linear_rgba_image(SIZE, latex_normal_rgba)),
             wet_latex_mr: images.add(build_tiled_linear_rgba_image(SIZE, latex_mr)),
-            quilted_vinyl_normal: images.add(build_tiled_linear_rgba_image(SIZE, vinyl_normal_rgba)),
+            quilted_vinyl_normal: images
+                .add(build_tiled_linear_rgba_image(SIZE, vinyl_normal_rgba)),
             quilted_vinyl_mr: images.add(build_tiled_linear_rgba_image(SIZE, vinyl_mr)),
         }
     }

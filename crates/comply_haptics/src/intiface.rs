@@ -1,14 +1,14 @@
 #[cfg(not(target_arch = "wasm32"))]
 use std::collections::BTreeMap;
 use std::f32::consts::TAU;
+#[cfg(target_arch = "wasm32")]
+use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::mpsc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::{Arc, Mutex};
-#[cfg(target_arch = "wasm32")]
-use std::sync::Arc;
 #[cfg(not(target_arch = "wasm32"))]
 use std::thread::{self, JoinHandle};
 #[cfg(not(target_arch = "wasm32"))]
@@ -17,9 +17,9 @@ use std::time::Duration;
 use web_time::Instant;
 
 use bevy::ecs::resource::Resource;
-use comply_safety::{IntifaceConfig, IntifaceDriveMode, IntifaceStatusSnapshot};
 #[cfg(not(target_arch = "wasm32"))]
 use comply_safety::IntifaceConnectionState;
+use comply_safety::{IntifaceConfig, IntifaceDriveMode, IntifaceStatusSnapshot};
 #[cfg(not(target_arch = "wasm32"))]
 use tracing::{debug, info, warn};
 
@@ -567,7 +567,8 @@ impl WorkerRuntime {
             self.active_pulses.remove(0);
         }
         let expires = now + Duration::from_millis(duration_ms.clamp(20, 2_000) as u64);
-        self.active_pulses.push((intensity.clamp(0.0, 1.0), expires));
+        self.active_pulses
+            .push((intensity.clamp(0.0, 1.0), expires));
     }
 
     fn current_pulse_scalar(&mut self, now: Instant) -> f32 {
@@ -801,7 +802,8 @@ impl WorkerRuntime {
         let scalar_due = now.saturating_duration_since(self.last_scalar_sent_at)
             >= Duration::from_millis(INTIFACE_SCALAR_MIN_INTERVAL_MS);
         let stopping_to_zero = self.smoothed_scalar <= 0.001 && self.last_sent_scalar > 0.001;
-        let delta_enough = (self.smoothed_scalar - self.last_sent_scalar).abs() >= INTIFACE_SCALAR_DEADBAND;
+        let delta_enough =
+            (self.smoothed_scalar - self.last_sent_scalar).abs() >= INTIFACE_SCALAR_DEADBAND;
 
         if stopping_to_zero || (scalar_due && delta_enough) {
             let out_val = if self.smoothed_scalar <= 0.001 {
@@ -905,8 +907,8 @@ fn run_intiface_worker(shared: Arc<SharedBridge>, rx: mpsc::Receiver<WorkerCmd>)
                         return;
                     }
                     WorkerCmd::UpdateConfig(cfg) => {
-                        let endpoint_changed =
-                            cfg.endpoint != rt.config.endpoint || cfg.allow_non_loopback != rt.config.allow_non_loopback;
+                        let endpoint_changed = cfg.endpoint != rt.config.endpoint
+                            || cfg.allow_non_loopback != rt.config.allow_non_loopback;
                         rt.config = cfg.sanitized();
                         if !rt.config.enabled || endpoint_changed {
                             rt.disconnect(None);
@@ -1289,7 +1291,10 @@ pub(crate) mod tests {
         let bridge = IntifaceBridgeHandle::spawn();
 
         // While disabled, zero sockets open and state remains Disabled.
-        assert_eq!(bridge.status_snapshot().state, IntifaceConnectionState::Disabled);
+        assert_eq!(
+            bridge.status_snapshot().state,
+            IntifaceConnectionState::Disabled
+        );
         assert!(server.messages().is_empty());
 
         // Enable pointing at our in-process loopback mock server with 0.50 intensity cap.
@@ -1328,10 +1333,22 @@ pub(crate) mod tests {
         thread::sleep(Duration::from_millis(220));
 
         let msgs_mid = server.messages();
-        let scalar_msgs: Vec<&String> = msgs_mid.iter().filter(|m| m.contains("ScalarCmd")).collect();
-        let linear_msgs: Vec<&String> = msgs_mid.iter().filter(|m| m.contains("LinearCmd")).collect();
-        assert!(!scalar_msgs.is_empty(), "expected ScalarCmd packets: {msgs_mid:?}");
-        assert!(!linear_msgs.is_empty(), "expected LinearCmd packets: {msgs_mid:?}");
+        let scalar_msgs: Vec<&String> = msgs_mid
+            .iter()
+            .filter(|m| m.contains("ScalarCmd"))
+            .collect();
+        let linear_msgs: Vec<&String> = msgs_mid
+            .iter()
+            .filter(|m| m.contains("LinearCmd"))
+            .collect();
+        assert!(
+            !scalar_msgs.is_empty(),
+            "expected ScalarCmd packets: {msgs_mid:?}"
+        );
+        assert!(
+            !linear_msgs.is_empty(),
+            "expected LinearCmd packets: {msgs_mid:?}"
+        );
         // Verify BLE rate limiting (<= 20 Hz -> at most ~6 packets in 220ms).
         assert!(
             scalar_msgs.len() <= 7,
@@ -1377,7 +1394,9 @@ pub(crate) mod tests {
         assert_eq!(port, 12345);
 
         let loopback = IntifaceConfig::default();
-        let (lh, lp, _) = loopback.parse_endpoint().expect("default localhost allowed");
+        let (lh, lp, _) = loopback
+            .parse_endpoint()
+            .expect("default localhost allowed");
         assert_eq!(lh, "127.0.0.1");
         assert_eq!(lp, 12345);
     }

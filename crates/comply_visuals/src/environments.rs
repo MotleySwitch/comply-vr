@@ -9,9 +9,9 @@ use bevy::ecs::query::Without;
 use bevy::ecs::resource::Resource;
 use bevy::ecs::system::{Commands, Query, Res, ResMut};
 use bevy::light::{DirectionalLight, PointLight};
-use bevy::mesh::{Indices, Mesh, Mesh3d, MeshBuilder, Meshable, PrimitiveTopology};
 use bevy::math::primitives::{Cylinder, Plane3d, Sphere, Torus};
 use bevy::math::{Quat, Vec3, Vec4};
+use bevy::mesh::{Indices, Mesh, Mesh3d, MeshBuilder, Meshable, PrimitiveTopology};
 use bevy::pbr::{MeshMaterial3d, StandardMaterial};
 use bevy::time::Time;
 use bevy::transform::components::Transform;
@@ -445,7 +445,9 @@ fn spawn_retro_crt_lab_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             Transform::from_xyz(0.415, 0.0, 0.225),
         ),
     ]));
-    let crt_screen_mesh = ctx.meshes.add(build_curved_crt_glass_mesh(0.80, 0.58, 0.055));
+    let crt_screen_mesh = ctx
+        .meshes
+        .add(build_curved_crt_glass_mesh(0.80, 0.58, 0.055));
 
     // Arranged in a gentle curved amphitheater arc around the focal display (leaving center unobstructed).
     let crt_specs: [(Vec3, f32, [f32; 3], f32); 6] = [
@@ -531,16 +533,16 @@ fn spawn_retro_crt_lab_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
         ),
         (
             Cylinder::new(0.022, 0.048).mesh().resolution(14).into(),
-            Transform::from_xyz(0.21, -0.01, 0.188)
-                .with_rotation(Quat::from_rotation_x(FRAC_PI_2)),
+            Transform::from_xyz(0.21, -0.01, 0.188).with_rotation(Quat::from_rotation_x(FRAC_PI_2)),
         ),
     ]));
-    let reel_flange_mesh = ctx.meshes.add(Cylinder::new(0.145, 0.018).mesh().resolution(20));
+    let reel_flange_mesh = ctx
+        .meshes
+        .add(Cylinder::new(0.145, 0.018).mesh().resolution(20));
     let reel_tape_and_spokes = ctx.meshes.add(merge_meshes(&[
         (
             Cylinder::new(0.095, 0.022).mesh().resolution(16).into(),
-            Transform::from_xyz(0.0, 0.0, 0.004)
-                .with_rotation(Quat::from_rotation_x(FRAC_PI_2)),
+            Transform::from_xyz(0.0, 0.0, 0.004).with_rotation(Quat::from_rotation_x(FRAC_PI_2)),
         ),
         (
             build_beveled_cuboid(Vec3::new(0.24, 0.024, 0.022), 0.004),
@@ -548,8 +550,7 @@ fn spawn_retro_crt_lab_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
         ),
         (
             build_beveled_cuboid(Vec3::new(0.24, 0.024, 0.022), 0.004),
-            Transform::from_xyz(0.0, 0.0, 0.012)
-                .with_rotation(Quat::from_rotation_z(PI / 3.0)),
+            Transform::from_xyz(0.0, 0.0, 0.012).with_rotation(Quat::from_rotation_z(PI / 3.0)),
         ),
         (
             build_beveled_cuboid(Vec3::new(0.24, 0.024, 0.022), 0.004),
@@ -639,8 +640,7 @@ fn spawn_retro_crt_lab_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
                     .add(build_beveled_cuboid(Vec3::new(0.86, 0.26, 0.24), 0.022)),
             ),
             MeshMaterial3d(rack_mat),
-            Transform::from_translation(vu_console_pos)
-                .with_rotation(Quat::from_rotation_x(-0.42)),
+            Transform::from_translation(vu_console_pos).with_rotation(Quat::from_rotation_x(-0.42)),
         ))
         .id();
 
@@ -664,16 +664,17 @@ fn spawn_retro_crt_lab_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             Transform::from_xyz(0.20, 0.02, 0.124),
         ),
     ]));
-    let vu_knobs_merged = ctx.meshes.add(merge_meshes(
-        &[-0.30_f32, -0.10, 0.10, 0.30]
-            .map(|knob_x| {
+    let vu_knobs_merged = ctx
+        .meshes
+        .add(merge_meshes(&[-0.30_f32, -0.10, 0.10, 0.30].map(
+            |knob_x| {
                 (
                     build_knurled_collar(0.010, 0.022, 0.022, 12),
                     Transform::from_xyz(knob_x, -0.088, 0.125)
                         .with_rotation(Quat::from_rotation_x(FRAC_PI_2)),
                 )
-            }),
-    ));
+            },
+        )));
     let vu_needle_mesh = ctx
         .meshes
         .add(build_beveled_cuboid(Vec3::new(0.009, 0.112, 0.007), 0.002));
@@ -819,7 +820,10 @@ fn spawn_monolith_void_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
                 retracted_pos: plinth_pos + Vec3::new(0.0, -5.0, 0.0),
                 retract_when_dome: true,
             },
-            Mesh3d(ctx.meshes.add(Cylinder::new(2.25, 0.08).mesh().resolution(24))),
+            Mesh3d(
+                ctx.meshes
+                    .add(Cylinder::new(2.25, 0.08).mesh().resolution(24)),
+            ),
             MeshMaterial3d(obsidian_mat.clone()),
             Transform::from_translation(plinth_pos),
         ))
@@ -827,7 +831,10 @@ fn spawn_monolith_void_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
     ctx.commands.spawn((
         ChamberEntity,
         ChildOf(plinth_root),
-        Mesh3d(ctx.meshes.add(Cylinder::new(1.75, 0.06).mesh().resolution(24))),
+        Mesh3d(
+            ctx.meshes
+                .add(Cylinder::new(1.75, 0.06).mesh().resolution(24)),
+        ),
         MeshMaterial3d(obsidian_mat),
         Transform::from_xyz(0.0, 0.055, 0.0),
     ));
@@ -1149,10 +1156,17 @@ fn spawn_dollhouse_salon(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             pearl_arch_parts.push((build_beveled_cuboid(Vec3::new(span, 0.16, 0.24), 0.028), tf));
 
             // Inner rose-gold scalloped molding edge.
-            let inner = Vec3::new(am.cos() * (arch_rx - 0.11), base_y + am.sin() * (arch_ry - 0.11), z);
+            let inner = Vec3::new(
+                am.cos() * (arch_rx - 0.11),
+                base_y + am.sin() * (arch_ry - 0.11),
+                z,
+            );
             let trim_tf = Transform::from_translation(inner)
                 .with_rotation(Quat::from_rotation_z(tangent_angle));
-            gold_trim_parts.push((build_beveled_cuboid(Vec3::new(span, 0.045, 0.18), 0.012), trim_tf));
+            gold_trim_parts.push((
+                build_beveled_cuboid(Vec3::new(span, 0.045, 0.18), 0.012),
+                trim_tf,
+            ));
         }
 
         // Fluted pearl & rose-gold side column pilasters.
@@ -1265,7 +1279,10 @@ fn spawn_dollhouse_salon(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
         ctx.commands.spawn((
             ChamberEntity,
             ChildOf(frame_root),
-            Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.88, 1.22, 0.03), 0.008))),
+            Mesh3d(
+                ctx.meshes
+                    .add(build_beveled_cuboid(Vec3::new(0.88, 1.22, 0.03), 0.008)),
+            ),
             MeshMaterial3d(vanity_glass_mat.clone()),
             Transform::from_xyz(0.0, 0.0, -0.015),
         ));
@@ -1328,7 +1345,8 @@ fn spawn_dollhouse_salon(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             },
             Mesh3d(heart_mesh.clone()),
             MeshMaterial3d(heart_mat),
-            Transform::from_translation(heart_pos).with_rotation(Quat::from_rotation_y(-side * 0.28)),
+            Transform::from_translation(heart_pos)
+                .with_rotation(Quat::from_rotation_y(-side * 0.28)),
         ));
     }
 
@@ -1643,7 +1661,10 @@ fn spawn_drone_hive(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
                 material: scanner_mat.clone(),
                 base_emissive: scanner_emissive,
             },
-            Mesh3d(ctx.meshes.add(Cylinder::new(0.036, 0.055).mesh().resolution(16).build())),
+            Mesh3d(
+                ctx.meshes
+                    .add(Cylinder::new(0.036, 0.055).mesh().resolution(16).build()),
+            ),
             MeshMaterial3d(scanner_mat.clone()),
             Transform::from_xyz(-side * 0.30, -0.80, -0.10)
                 .with_rotation(Quat::from_rotation_z(side * 0.95)),
@@ -1695,7 +1716,10 @@ fn spawn_drone_hive(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
         ctx.commands.spawn((
             ChamberEntity,
             ChildOf(pylon_root),
-            Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.52, 1.32, 0.04), 0.010))),
+            Mesh3d(
+                ctx.meshes
+                    .add(build_beveled_cuboid(Vec3::new(0.52, 1.32, 0.04), 0.010)),
+            ),
             MeshMaterial3d(dark_glass_mat.clone()),
             Transform::from_xyz(0.0, 0.0, 0.06),
         ));
@@ -1991,7 +2015,10 @@ fn spawn_medical_suite_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             retracted_pos: ceil_pos + Vec3::new(0.0, 3.2, 0.0),
             retract_when_dome: true,
         },
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(5.6, 0.12, 6.0), 0.012))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(5.6, 0.12, 6.0), 0.012)),
+        ),
         MeshMaterial3d(ceiling_mat),
         Transform::from_translation(ceil_pos),
     ));
@@ -2015,7 +2042,10 @@ fn spawn_medical_suite_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
                 retracted_pos: obs_pos + Vec3::new(0.0, 0.0, -3.8),
                 retract_when_dome: true,
             },
-            Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(2.86, 1.24, 0.06), 0.012))),
+            Mesh3d(
+                ctx.meshes
+                    .add(build_beveled_cuboid(Vec3::new(2.86, 1.24, 0.06), 0.012)),
+            ),
             MeshMaterial3d(steel_mat.clone()),
             Transform::from_translation(obs_pos),
         ))
@@ -2027,7 +2057,10 @@ fn spawn_medical_suite_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             material: obs_mat.clone(),
             base_emissive: obs_emissive,
         },
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(2.70, 1.08, 0.04), 0.006))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(2.70, 1.08, 0.04), 0.006)),
+        ),
         MeshMaterial3d(obs_mat),
         Transform::from_xyz(0.0, 0.0, 0.025),
     ));
@@ -2052,7 +2085,10 @@ fn spawn_medical_suite_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
     ctx.commands.spawn((
         ChamberEntity,
         ChildOf(lamp_root),
-        Mesh3d(ctx.meshes.add(Cylinder::new(0.032, 0.62).mesh().resolution(16))),
+        Mesh3d(
+            ctx.meshes
+                .add(Cylinder::new(0.032, 0.62).mesh().resolution(16)),
+        ),
         MeshMaterial3d(chrome_mat.clone()),
         Transform::from_xyz(0.0, 0.34, -0.06),
     ));
@@ -2118,7 +2154,10 @@ fn spawn_medical_suite_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
     ctx.commands.spawn((
         ChamberEntity,
         ChildOf(iv_root),
-        Mesh3d(ctx.meshes.add(Cylinder::new(0.22, 0.05).mesh().resolution(18))),
+        Mesh3d(
+            ctx.meshes
+                .add(Cylinder::new(0.22, 0.05).mesh().resolution(18)),
+        ),
         MeshMaterial3d(steel_mat.clone()),
         Transform::from_xyz(0.0, 0.03, 0.0),
     ));
@@ -2177,7 +2216,10 @@ fn spawn_medical_suite_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             material: meniscus_mat.clone(),
             base_emissive: meniscus_emissive,
         },
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.115, 0.09, 0.042), 0.010))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(0.115, 0.09, 0.042), 0.010)),
+        ),
         MeshMaterial3d(meniscus_mat),
         Transform::from_xyz(-0.12, 1.88, 0.0),
     ));
@@ -2198,7 +2240,10 @@ fn spawn_medical_suite_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             material: drip_mat.clone(),
             base_emissive: drip_emissive,
         },
-        Mesh3d(ctx.meshes.add(Cylinder::new(0.022, 0.12).mesh().resolution(14))),
+        Mesh3d(
+            ctx.meshes
+                .add(Cylinder::new(0.022, 0.12).mesh().resolution(14)),
+        ),
         MeshMaterial3d(drip_mat),
         Transform::from_xyz(-0.12, 1.63, 0.0),
     ));
@@ -2245,21 +2290,30 @@ fn spawn_medical_suite_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
     ctx.commands.spawn((
         ChamberEntity,
         ChildOf(cart_root),
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.54, 0.86, 0.42), 0.018))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(0.54, 0.86, 0.42), 0.018)),
+        ),
         MeshMaterial3d(steel_mat.clone()),
         Transform::from_xyz(0.0, 0.45, 0.0),
     ));
     ctx.commands.spawn((
         ChamberEntity,
         ChildOf(cart_root),
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.48, 0.18, 0.04), 0.008))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(0.48, 0.18, 0.04), 0.008)),
+        ),
         MeshMaterial3d(teal_trim_mat.clone()),
         Transform::from_xyz(0.0, 0.66, 0.21),
     ));
     ctx.commands.spawn((
         ChamberEntity,
         ChildOf(cart_root),
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.58, 0.42, 0.12), 0.016))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(0.58, 0.42, 0.12), 0.016)),
+        ),
         MeshMaterial3d(dark_bezel_mat.clone()),
         Transform::from_xyz(0.0, 1.18, 0.02),
     ));
@@ -2350,7 +2404,10 @@ fn spawn_medical_suite_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
     ctx.commands.spawn((
         ChamberEntity,
         ChildOf(gas_root),
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.56, 1.02, 0.44), 0.016))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(0.56, 1.02, 0.44), 0.016)),
+        ),
         MeshMaterial3d(steel_mat.clone()),
         Transform::from_xyz(0.0, 0.52, 0.0),
     ));
@@ -2438,7 +2495,10 @@ fn spawn_medical_suite_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
     ctx.commands.spawn((
         ChamberEntity,
         ChildOf(clock_root),
-        Mesh3d(ctx.meshes.add(Cylinder::new(0.19, 0.02).mesh().resolution(24))),
+        Mesh3d(
+            ctx.meshes
+                .add(Cylinder::new(0.19, 0.02).mesh().resolution(24)),
+        ),
         MeshMaterial3d(clock_face_mat),
         Transform::from_xyz(0.0, 0.0, -0.01).with_rotation(Quat::from_rotation_x(FRAC_PI_2)),
     ));
@@ -2620,8 +2680,16 @@ fn spawn_padded_cell_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
     let mut left_parts: Vec<(Mesh, Transform)> = Vec::new();
     for z in [-2.05_f32, -0.75, 0.65] {
         // Batched soft cushion bays on the left wall (framing the upper-mid observation window).
-        let panel_h = if (z - (-0.75)).abs() < 0.1 { 1.15 } else { 2.74 };
-        let panel_y = if (z - (-0.75)).abs() < 0.1 { -0.82 } else { 0.0 };
+        let panel_h = if (z - (-0.75)).abs() < 0.1 {
+            1.15
+        } else {
+            2.74
+        };
+        let panel_y = if (z - (-0.75)).abs() < 0.1 {
+            -0.82
+        } else {
+            0.0
+        };
         left_parts.push((
             build_beveled_cuboid(Vec3::new(0.16, panel_h, 1.24), 0.032),
             Transform::from_xyz(0.0, panel_y, z + 0.55),
@@ -2686,7 +2754,10 @@ fn spawn_padded_cell_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             material: obs_mat.clone(),
             base_emissive: obs_emissive,
         },
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.024, 0.44, 1.04), 0.006))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(0.024, 0.44, 1.04), 0.006)),
+        ),
         MeshMaterial3d(obs_mat),
         Transform::from_xyz(0.05, 0.20, -0.20),
     ));
@@ -2751,7 +2822,10 @@ fn spawn_padded_cell_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             material: seal_led_mat.clone(),
             base_emissive: seal_led_emissive,
         },
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.02, 0.14, 0.035), 0.005))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(0.02, 0.14, 0.035), 0.005)),
+        ),
         MeshMaterial3d(seal_led_mat),
         Transform::from_xyz(-0.09, 0.18, -0.64),
     ));
@@ -2836,7 +2910,10 @@ fn spawn_padded_cell_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
                 material: q_mat.clone(),
                 base_emissive: quiet_base_emissive,
             },
-            Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.12, 0.032, 0.022), 0.005))),
+            Mesh3d(
+                ctx.meshes
+                    .add(build_beveled_cuboid(Vec3::new(0.12, 0.032, 0.022), 0.005)),
+            ),
             MeshMaterial3d(q_mat),
             Transform::from_xyz(-1.58, -0.10 + (tier as f32) * 0.07, 0.10),
         ));
@@ -2850,7 +2927,10 @@ fn spawn_padded_cell_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             retracted_pos: rear_wall_pos + Vec3::new(0.0, 0.0, 3.8),
             retract_when_dome: true,
         },
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(4.4, 2.85, 0.18), 0.032))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(4.4, 2.85, 0.18), 0.032)),
+        ),
         MeshMaterial3d(padded_wall_mat.clone()),
         Transform::from_translation(rear_wall_pos),
         Visibility::Inherited,
@@ -2896,7 +2976,10 @@ fn spawn_padded_cell_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
                 retracted_pos: ceil_pos + Vec3::new(0.0, 3.2, 0.0),
                 retract_when_dome: true,
             },
-            Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(4.4, 0.14, 5.1), 0.025))),
+            Mesh3d(
+                ctx.meshes
+                    .add(build_beveled_cuboid(Vec3::new(4.4, 0.14, 5.1), 0.025)),
+            ),
             MeshMaterial3d(padded_wall_mat),
             Transform::from_translation(ceil_pos),
             Visibility::Inherited,
@@ -2913,7 +2996,10 @@ fn spawn_padded_cell_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
     ctx.commands.spawn((
         ChamberEntity,
         ChildOf(ceil),
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(1.56, 0.04, 1.56), 0.012))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(1.56, 0.04, 1.56), 0.012)),
+        ),
         MeshMaterial3d(satin_alu_mat),
         Transform::from_xyz(0.0, -0.06, -0.25),
     ));
@@ -2924,7 +3010,10 @@ fn spawn_padded_cell_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             material: diffuser_mat.clone(),
             base_emissive: diffuser_emissive,
         },
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(1.42, 0.02, 1.42), 0.008))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(1.42, 0.02, 1.42), 0.008)),
+        ),
         MeshMaterial3d(diffuser_mat),
         Transform::from_xyz(0.0, -0.075, -0.25),
     ));
@@ -3131,7 +3220,10 @@ fn spawn_kennel_cage_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             retracted_pos: ceil_pos + Vec3::new(0.0, 3.4, 0.0),
             retract_when_dome: true,
         },
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(6.0, 0.14, 6.0), 0.015))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(6.0, 0.14, 6.0), 0.015)),
+        ),
         MeshMaterial3d(outer_wall_mat),
         Transform::from_translation(ceil_pos),
         Visibility::Inherited,
@@ -3210,7 +3302,11 @@ fn spawn_kennel_cage_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             });
             let tag_mesh = merge_meshes(&[
                 (
-                    Torus::new(0.006, 0.022).mesh().minor_resolution(6).major_resolution(12).into(),
+                    Torus::new(0.006, 0.022)
+                        .mesh()
+                        .minor_resolution(6)
+                        .major_resolution(12)
+                        .into(),
                     Transform::from_xyz(0.0, -0.018, 0.0),
                 ),
                 (
@@ -3354,7 +3450,10 @@ fn spawn_kennel_cage_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             material: lamp_mat.clone(),
             base_emissive: lamp_emissive,
         },
-        Mesh3d(ctx.meshes.add(Cylinder::new(0.24, 0.04).mesh().resolution(14))),
+        Mesh3d(
+            ctx.meshes
+                .add(Cylinder::new(0.24, 0.04).mesh().resolution(14)),
+        ),
         MeshMaterial3d(lamp_mat),
         Transform::from_xyz(0.0, 0.22, -0.25),
     ));
@@ -3403,7 +3502,10 @@ fn spawn_kennel_cage_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
                 retracted_pos: bowls_pos + Vec3::new(0.0, -5.0, 0.0),
                 retract_when_dome: true,
             },
-            Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.56, 0.018, 0.28), 0.008))),
+            Mesh3d(
+                ctx.meshes
+                    .add(build_beveled_cuboid(Vec3::new(0.56, 0.018, 0.28), 0.008)),
+            ),
             MeshMaterial3d(rubber_tray_mat),
             Transform::from_translation(bowls_pos),
             Visibility::Inherited,
@@ -3416,7 +3518,11 @@ fn spawn_kennel_cage_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) {
             Transform::from_xyz(bx, 0.036, 0.0),
         ));
         bowl_parts.push((
-            Torus::new(0.010, 0.094).mesh().minor_resolution(6).major_resolution(14).into(),
+            Torus::new(0.010, 0.094)
+                .mesh()
+                .minor_resolution(6)
+                .major_resolution(14)
+                .into(),
             Transform::from_xyz(bx, 0.068, 0.0),
         ));
     }
@@ -3948,7 +4054,10 @@ fn spawn_massage_parlor_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) 
             material: skylight_mat.clone(),
             base_emissive: skylight_emissive,
         },
-        Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(2.45, 0.04, 2.20), 0.008))),
+        Mesh3d(
+            ctx.meshes
+                .add(build_beveled_cuboid(Vec3::new(2.45, 0.04, 2.20), 0.008)),
+        ),
         MeshMaterial3d(skylight_mat),
         Transform::from_xyz(0.0, 0.03, 0.0),
     ));
@@ -3976,7 +4085,10 @@ fn spawn_massage_parlor_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) 
                     retracted_pos: ped_pos + Vec3::new(x.signum() * 3.8, -1.5, -2.0),
                     retract_when_dome: true,
                 },
-                Mesh3d(ctx.meshes.add(build_beveled_cuboid(Vec3::new(0.32, 0.48, 0.32), 0.012))),
+                Mesh3d(
+                    ctx.meshes
+                        .add(build_beveled_cuboid(Vec3::new(0.32, 0.48, 0.32), 0.012)),
+                ),
                 MeshMaterial3d(walnut_trim_mat.clone()),
                 Transform::from_translation(ped_pos),
                 Visibility::Inherited,
@@ -4048,9 +4160,13 @@ fn spawn_massage_parlor_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) 
     // Three amber glass massage oil bottles + brushed-bronze pump necks.
     let mut bottle_parts: Vec<(Mesh, Transform)> = Vec::new();
     let mut cap_parts: Vec<(Mesh, Transform)> = Vec::new();
-    for (idx, (bx, bz, h)) in [(-0.06_f32, -0.02_f32, 0.14_f32), (0.06, -0.06, 0.12), (0.01, -0.14, 0.10)]
-        .into_iter()
-        .enumerate()
+    for (idx, (bx, bz, h)) in [
+        (-0.06_f32, -0.02_f32, 0.14_f32),
+        (0.06, -0.06, 0.12),
+        (0.01, -0.14, 0.10),
+    ]
+    .into_iter()
+    .enumerate()
     {
         let r = 0.028 - (idx as f32) * 0.002;
         bottle_parts.push((
@@ -4109,17 +4225,24 @@ fn spawn_massage_parlor_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) 
             base_emissive: diffuser_ring_emissive,
         },
         Mesh3d(
-            ctx.meshes
-                .add(Torus::new(0.008, 0.076).mesh().minor_resolution(6).major_resolution(14)),
+            ctx.meshes.add(
+                Torus::new(0.008, 0.076)
+                    .mesh()
+                    .minor_resolution(6)
+                    .major_resolution(14),
+            ),
         ),
         MeshMaterial3d(diffuser_ring_mat),
         Transform::from_xyz(0.0, 0.435, -0.34),
     ));
 
     let mist_emissive = LinearRgba::new(0.68, 0.52, 0.38, 1.0);
-    let mist_mesh = ctx
-        .meshes
-        .add(Torus::new(0.007, 0.028).mesh().minor_resolution(6).major_resolution(12));
+    let mist_mesh = ctx.meshes.add(
+        Torus::new(0.007, 0.028)
+            .mesh()
+            .minor_resolution(6)
+            .major_resolution(12),
+    );
     for ring_idx in 0u8..3 {
         let mist_mat = ctx.materials.add(StandardMaterial {
             base_color: Color::srgba(0.96, 0.90, 0.82, 0.55),
@@ -4150,13 +4273,21 @@ fn spawn_massage_parlor_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) 
             Transform::from_xyz(0.0, 0.17, 0.0),
         ),
         (
-            Torus::new(0.018, 0.155).mesh().minor_resolution(6).major_resolution(12).into(),
+            Torus::new(0.018, 0.155)
+                .mesh()
+                .minor_resolution(6)
+                .major_resolution(12)
+                .into(),
             Transform::from_xyz(0.0, 0.34, 0.0),
         ),
     ]));
     let mut stalk_parts: Vec<(Mesh, Transform)> = Vec::new();
     let mut leaf_parts: Vec<(Mesh, Transform)> = Vec::new();
-    for (sx, sz, h) in [(-0.045_f32, -0.03_f32, 1.38_f32), (0.04, 0.035, 1.18), (0.0, -0.05, 1.54)] {
+    for (sx, sz, h) in [
+        (-0.045_f32, -0.03_f32, 1.38_f32),
+        (0.04, 0.035, 1.18),
+        (0.0, -0.05, 1.54),
+    ] {
         stalk_parts.push((
             Cylinder::new(0.016, h).mesh().resolution(6).into(),
             Transform::from_xyz(sx, 0.30 + h * 0.5, sz),
@@ -4172,10 +4303,7 @@ fn spawn_massage_parlor_geometry(ctx: &mut EnvironmentSpawnContext<'_, '_, '_>) 
     let bamboo_stalk_mesh = ctx.meshes.add(merge_meshes(&stalk_parts));
     let bamboo_leaf_mesh = ctx.meshes.add(merge_meshes(&leaf_parts));
 
-    for pos in [
-        Vec3::new(-2.16, 0.0, -1.60),
-        Vec3::new(2.16, 0.0, 1.15),
-    ] {
+    for pos in [Vec3::new(-2.16, 0.0, -1.60), Vec3::new(2.16, 0.0, 1.15)] {
         let planter = ctx
             .commands
             .spawn((
@@ -4263,13 +4391,37 @@ fn spawn_chamber_reactive_strips_and_key_light(
     let strip_mesh = meshes.add(build_beveled_cuboid(Vec3::new(1.10, 0.036, 0.036), 0.008));
     let zones: [(BorderLightZone, Vec3, bool); BORDER_LIGHT_ZONE_COUNT] = [
         (BorderLightZone::TopLeft, Vec3::new(-1.35, 2.75, -2.0), true),
-        (BorderLightZone::TopCenter, Vec3::new(0.0, 2.85, -3.2), false),
+        (
+            BorderLightZone::TopCenter,
+            Vec3::new(0.0, 2.85, -3.2),
+            false,
+        ),
         (BorderLightZone::TopRight, Vec3::new(1.35, 2.75, -2.0), true),
-        (BorderLightZone::RightCenter, Vec3::new(2.15, 1.45, -2.0), false),
-        (BorderLightZone::BottomRight, Vec3::new(1.35, 0.20, -2.0), false),
-        (BorderLightZone::BottomCenter, Vec3::new(0.0, 0.16, -3.2), true),
-        (BorderLightZone::BottomLeft, Vec3::new(-1.35, 0.20, -2.0), false),
-        (BorderLightZone::LeftCenter, Vec3::new(-2.15, 1.45, -2.0), true),
+        (
+            BorderLightZone::RightCenter,
+            Vec3::new(2.15, 1.45, -2.0),
+            false,
+        ),
+        (
+            BorderLightZone::BottomRight,
+            Vec3::new(1.35, 0.20, -2.0),
+            false,
+        ),
+        (
+            BorderLightZone::BottomCenter,
+            Vec3::new(0.0, 0.16, -3.2),
+            true,
+        ),
+        (
+            BorderLightZone::BottomLeft,
+            Vec3::new(-1.35, 0.20, -2.0),
+            false,
+        ),
+        (
+            BorderLightZone::LeftCenter,
+            Vec3::new(-2.15, 1.45, -2.0),
+            true,
+        ),
     ];
 
     for (zone, pos, has_point_light) in zones {
@@ -4348,15 +4500,27 @@ pub fn animate_secondary_environments(
     mut reels: Query<(&mut TapeReelWheel, &mut Transform), Without<AnalogVuNeedle>>,
     mut vu_needles: Query<
         (&mut AnalogVuNeedle, &mut Transform),
-        (Without<TapeReelWheel>, Without<MonolithSlab>, Without<AcousticRing>),
+        (
+            Without<TapeReelWheel>,
+            Without<MonolithSlab>,
+            Without<AcousticRing>,
+        ),
     >,
     mut monoliths: Query<
         (&MonolithSlab, &ChamberWallSegment, &mut Transform),
-        (Without<TapeReelWheel>, Without<AnalogVuNeedle>, Without<AcousticRing>),
+        (
+            Without<TapeReelWheel>,
+            Without<AnalogVuNeedle>,
+            Without<AcousticRing>,
+        ),
     >,
     mut rings: Query<
         (&AcousticRing, &mut Transform),
-        (Without<TapeReelWheel>, Without<AnalogVuNeedle>, Without<MonolithSlab>),
+        (
+            Without<TapeReelWheel>,
+            Without<AnalogVuNeedle>,
+            Without<MonolithSlab>,
+        ),
     >,
     crt_surfaces: Query<&AuxCrtMonitorSurface>,
 ) {
@@ -4405,7 +4569,11 @@ pub fn animate_secondary_environments(
             VuChannel::Left => left_target,
             VuChannel::Right => right_target,
         };
-        let rate = if target > needle.current_level { 16.0 } else { 5.5 };
+        let rate = if target > needle.current_level {
+            16.0
+        } else {
+            5.5
+        };
         let k = (dt * rate).clamp(0.0, 1.0);
         needle.current_level += (target - needle.current_level) * k;
         let angle = needle.rest_angle_rad - needle.current_level * needle.sweep_span_rad;
@@ -4735,7 +4903,9 @@ pub fn animate_medical_suite(
     let lamp_scale = match *state.get() {
         SessionState::LockInSequence => 0.92 - 0.32 * progress.lock_in_progress.clamp(0.0, 1.0),
         SessionState::ConditioningActive => 0.56 - 0.24 * depth + 0.08 * breath,
-        SessionState::AwakeningSequence => 0.42 + 0.50 * progress.awakening_progress.clamp(0.0, 1.0),
+        SessionState::AwakeningSequence => {
+            0.42 + 0.50 * progress.awakening_progress.clamp(0.0, 1.0)
+        }
         _ => 0.45,
     }
     .clamp(0.0, 1.0)
@@ -4868,7 +5038,9 @@ pub fn animate_padded_cell(
     let diffuser_gain = match *state.get() {
         SessionState::LockInSequence => 0.88 - 0.30 * progress.lock_in_progress.clamp(0.0, 1.0),
         SessionState::ConditioningActive => 0.50 - 0.20 * depth + 0.10 * breath + 0.08 * frac_surge,
-        SessionState::AwakeningSequence => 0.40 + 0.50 * progress.awakening_progress.clamp(0.0, 1.0),
+        SessionState::AwakeningSequence => {
+            0.40 + 0.50 * progress.awakening_progress.clamp(0.0, 1.0)
+        }
         _ => 0.42,
     }
     .clamp(0.0, 1.0)
@@ -4971,7 +5143,9 @@ pub fn animate_kennel_cage(
     let lamp_gain = match *state.get() {
         SessionState::LockInSequence => 0.90 - 0.30 * progress.lock_in_progress.clamp(0.0, 1.0),
         SessionState::ConditioningActive => 0.58 - 0.22 * depth + 0.10 * breath + 0.10 * frac_surge,
-        SessionState::AwakeningSequence => 0.45 + 0.45 * progress.awakening_progress.clamp(0.0, 1.0),
+        SessionState::AwakeningSequence => {
+            0.45 + 0.45 * progress.awakening_progress.clamp(0.0, 1.0)
+        }
         _ => 0.45,
     }
     .clamp(0.0, 1.0)
@@ -5057,7 +5231,9 @@ pub fn animate_massage_parlor(
     let shoji_gain = match *state.get() {
         SessionState::LockInSequence => 0.88 - 0.28 * progress.lock_in_progress.clamp(0.0, 1.0),
         SessionState::ConditioningActive => 0.54 - 0.18 * depth + 0.16 * breath + 0.08 * frac_surge,
-        SessionState::AwakeningSequence => 0.45 + 0.45 * progress.awakening_progress.clamp(0.0, 1.0),
+        SessionState::AwakeningSequence => {
+            0.45 + 0.45 * progress.awakening_progress.clamp(0.0, 1.0)
+        }
         _ => 0.42,
     }
     .clamp(0.0, 1.0)
@@ -5138,7 +5314,9 @@ mod tests {
         RequestSessionTransition, SessionState, SkipSequenceEvent, SleepFadeConfig,
     };
     use comply_dsp::AudioTelemetry;
-    use comply_media::{MediaClock, MediaKind, MediaPlaybackEndedEvent, MediaSessionHandle, PlaybackState};
+    use comply_media::{
+        MediaClock, MediaKind, MediaPlaybackEndedEvent, MediaSessionHandle, PlaybackState,
+    };
     use comply_safety::{ComplySafetyPlugin, ComplySet, EndBehavior, ProfilePath, SessionDefaults};
     use comply_xr::{PostureCalibration, XrInputSnapshot, XrTelemetry};
 
@@ -5155,7 +5333,9 @@ mod tests {
         let mut app = App::new();
         app.insert_resource(ProfilePath(None))
             .insert_resource(ClearColor::default())
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                50,
+            )))
             .init_resource::<Assets<Mesh>>()
             .init_resource::<Assets<StandardMaterial>>()
             .init_resource::<Assets<CrtOscilloscopeMaterial>>()
@@ -5178,7 +5358,10 @@ mod tests {
                 ComplySafetyPlugin,
                 ComplyDirectorPlugin,
             ))
-            .add_systems(OnEnter(SessionState::LockInSequence), enter_clinical_chamber)
+            .add_systems(
+                OnEnter(SessionState::LockInSequence),
+                enter_clinical_chamber,
+            )
             .add_systems(
                 Update,
                 (
@@ -5272,13 +5455,19 @@ mod tests {
                 .iter(app.world())
                 .count();
             assert_eq!(restraint_count, 4, "{env_id} must provide 4 RestraintParts");
-            assert_eq!(visor_count, 1, "{env_id} must provide a ConditioningVisorRig");
+            assert_eq!(
+                visor_count, 1,
+                "{env_id} must provide a ConditioningVisorRig"
+            );
 
             // Verify zero B0004 hierarchy warnings: every visible or Mesh3d chamber child must have
             // a parent that carries Visibility (explicitly or via Mesh3d's required components).
             let children_with_vis: Vec<bevy::ecs::entity::Entity> = app
                 .world_mut()
-                .query_filtered::<&ChildOf, (With<ChamberEntity>, bevy::ecs::query::Or<(With<Visibility>, With<Mesh3d>)>)>()
+                .query_filtered::<&ChildOf, (
+                    With<ChamberEntity>,
+                    bevy::ecs::query::Or<(With<Visibility>, With<Mesh3d>)>,
+                )>()
                 .iter(app.world())
                 .map(|c| c.parent())
                 .collect();
@@ -5337,8 +5526,14 @@ mod tests {
                     .query::<&DollhouseHeartSconce>()
                     .iter(app.world())
                     .count();
-                assert_eq!(globes, 2, "Dollhouse Salon must spawn L/R Hollywood vanity bulb batches");
-                assert_eq!(hearts, 2, "Dollhouse Salon must spawn L/R levitating neon heart sconces");
+                assert_eq!(
+                    globes, 2,
+                    "Dollhouse Salon must spawn L/R Hollywood vanity bulb batches"
+                );
+                assert_eq!(
+                    hearts, 2,
+                    "Dollhouse Salon must spawn L/R levitating neon heart sconces"
+                );
             }
 
             if env_id == ENV_DRONE_HIVE {
@@ -5357,9 +5552,18 @@ mod tests {
                     .query::<&DroneTelemetryBar>()
                     .iter(app.world())
                     .count();
-                assert_eq!(strips, 3, "Drone Hive must spawn 3 glowing hex-cell bulkhead strips");
-                assert_eq!(arms, 2, "Drone Hive must spawn L/R overhead calibration arms");
-                assert_eq!(bars, 8, "Drone Hive must spawn 8 Unit-Sync telemetry bars (4 per side)");
+                assert_eq!(
+                    strips, 3,
+                    "Drone Hive must spawn 3 glowing hex-cell bulkhead strips"
+                );
+                assert_eq!(
+                    arms, 2,
+                    "Drone Hive must spawn L/R overhead calibration arms"
+                );
+                assert_eq!(
+                    bars, 8,
+                    "Drone Hive must spawn 8 Unit-Sync telemetry bars (4 per side)"
+                );
             }
         }
     }
@@ -5376,7 +5580,9 @@ mod tests {
         app.update();
 
         // While MediaClock is Idle/Paused, reels stay stationary.
-        app.world().resource::<MediaClock>().set_state(PlaybackState::Paused);
+        app.world()
+            .resource::<MediaClock>()
+            .set_state(PlaybackState::Paused);
         for _ in 0..4 {
             app.update();
         }
@@ -5390,7 +5596,9 @@ mod tests {
         assert!(speed_paused.abs() < 0.05);
 
         // Start playback + drive strong left-panned audio telemetry -> reels spin & L VU > R VU.
-        app.world().resource::<MediaClock>().set_state(PlaybackState::Playing);
+        app.world()
+            .resource::<MediaClock>()
+            .set_state(PlaybackState::Playing);
         {
             let mut audio = app.world_mut().resource_mut::<AudioTelemetry>();
             audio.rms_total = 0.85;
@@ -5442,7 +5650,9 @@ mod tests {
         ] {
             // Part A: Full Aftercare lifecycle + VR180 dome wall retraction.
             let mut app = setup_env_app(env_id);
-            app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::Aftercare;
+            app.world_mut()
+                .resource_mut::<SessionDefaults>()
+                .end_behavior = EndBehavior::Aftercare;
             app.world_mut()
                 .write_message(RequestSessionTransition::to(SessionState::LockInSequence));
             app.update();
@@ -5451,7 +5661,9 @@ mod tests {
             app.update();
             app.update();
             assert_eq!(
-                *app.world().resource::<bevy::state::state::State<SessionState>>().get(),
+                *app.world()
+                    .resource::<bevy::state::state::State<SessionState>>()
+                    .get(),
                 SessionState::ConditioningActive
             );
 
@@ -5479,7 +5691,9 @@ mod tests {
                 app.update();
             }
             assert_eq!(
-                *app.world().resource::<bevy::state::state::State<SessionState>>().get(),
+                *app.world()
+                    .resource::<bevy::state::state::State<SessionState>>()
+                    .get(),
                 SessionState::AftercareRoom
             );
             let remaining = app
@@ -5487,7 +5701,10 @@ mod tests {
                 .query_filtered::<bevy::ecs::entity::Entity, With<ChamberEntity>>()
                 .iter(app.world())
                 .count();
-            assert_eq!(remaining, 0, "{env_id} must clean up chamber in AftercareRoom");
+            assert_eq!(
+                remaining, 0,
+                "{env_id} must clean up chamber in AftercareRoom"
+            );
 
             // Part B: SleepFadeOut -> OLED #000000 black low-power idle.
             let mut sleep_app = setup_env_app(env_id);
@@ -5519,7 +5736,9 @@ mod tests {
     #[test]
     fn dollhouse_salon_vanity_globes_and_hearts_animate_and_fade_to_black_on_sleep() {
         let mut app = setup_env_app(ENV_DOLLHOUSE_SALON);
-        app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::SleepFade;
+        app.world_mut()
+            .resource_mut::<SessionDefaults>()
+            .end_behavior = EndBehavior::SleepFade;
         app.world_mut()
             .write_message(RequestSessionTransition::to(SessionState::LockInSequence));
         app.update();
@@ -5579,7 +5798,9 @@ mod tests {
     #[test]
     fn drone_hive_arms_lock_in_and_hex_telemetry_fade_to_black_on_sleep() {
         let mut app = setup_env_app(ENV_DRONE_HIVE);
-        app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::SleepFade;
+        app.world_mut()
+            .resource_mut::<SessionDefaults>()
+            .end_behavior = EndBehavior::SleepFade;
         app.world_mut()
             .write_message(RequestSessionTransition::to(SessionState::LockInSequence));
         app.update();
@@ -5660,7 +5881,9 @@ mod tests {
     #[test]
     fn medical_suite_iv_drip_flowmeter_and_exam_lamp_animate_and_fade_to_black_on_sleep() {
         let mut app = setup_env_app(ENV_MEDICAL_SUITE);
-        app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::SleepFade;
+        app.world_mut()
+            .resource_mut::<SessionDefaults>()
+            .end_behavior = EndBehavior::SleepFade;
         app.world_mut()
             .write_message(RequestSessionTransition::to(SessionState::LockInSequence));
         app.update();
@@ -5678,8 +5901,12 @@ mod tests {
             .y;
 
         // Advance conditioning & shift breath phase -> droplet moves and flowmeter bobbin shifts.
-        app.world_mut().resource_mut::<ConditioningState>().breath_phase = 0.90;
-        app.world_mut().resource_mut::<ConditioningState>().trance_depth = 0.72;
+        app.world_mut()
+            .resource_mut::<ConditioningState>()
+            .breath_phase = 0.90;
+        app.world_mut()
+            .resource_mut::<ConditioningState>()
+            .trance_depth = 0.72;
         for _ in 0..5 {
             app.update();
         }
@@ -5736,7 +5963,9 @@ mod tests {
     #[test]
     fn padded_cell_diffuser_observation_and_quietness_animate_and_fade_to_black_on_sleep() {
         let mut app = setup_env_app(ENV_PADDED_CELL);
-        app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::SleepFade;
+        app.world_mut()
+            .resource_mut::<SessionDefaults>()
+            .end_behavior = EndBehavior::SleepFade;
         app.world_mut()
             .write_message(RequestSessionTransition::to(SessionState::LockInSequence));
         app.update();
@@ -5745,8 +5974,12 @@ mod tests {
         app.update();
         app.update();
 
-        app.world_mut().resource_mut::<ConditioningState>().breath_phase = 0.95;
-        app.world_mut().resource_mut::<ConditioningState>().trance_depth = 0.85;
+        app.world_mut()
+            .resource_mut::<ConditioningState>()
+            .breath_phase = 0.95;
+        app.world_mut()
+            .resource_mut::<ConditioningState>()
+            .trance_depth = 0.85;
         app.world_mut().resource_mut::<AudioTelemetry>().rms_total = 0.05;
         app.update();
 
@@ -5803,7 +6036,9 @@ mod tests {
     #[test]
     fn kennel_cage_hanging_tag_lamp_and_progress_pips_animate_and_fade_to_black_on_sleep() {
         let mut app = setup_env_app(ENV_KENNEL_CAGE);
-        app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::SleepFade;
+        app.world_mut()
+            .resource_mut::<SessionDefaults>()
+            .end_behavior = EndBehavior::SleepFade;
         app.world_mut()
             .write_message(RequestSessionTransition::to(SessionState::LockInSequence));
         app.update();
@@ -5812,7 +6047,9 @@ mod tests {
         app.update();
         app.update();
 
-        app.world_mut().resource_mut::<ConditioningState>().trance_depth = 0.85;
+        app.world_mut()
+            .resource_mut::<ConditioningState>()
+            .trance_depth = 0.85;
         let rot_start = app
             .world_mut()
             .query_filtered::<&Transform, With<KennelHangingTag>>()
@@ -5876,7 +6113,9 @@ mod tests {
     #[test]
     fn massage_parlor_shoji_salt_lamps_diffuser_and_chimes_animate_and_fade_to_black_on_sleep() {
         let mut app = setup_env_app(ENV_MASSAGE_PARLOR);
-        app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::SleepFade;
+        app.world_mut()
+            .resource_mut::<SessionDefaults>()
+            .end_behavior = EndBehavior::SleepFade;
         app.world_mut()
             .write_message(RequestSessionTransition::to(SessionState::LockInSequence));
         app.update();
@@ -5956,7 +6195,10 @@ mod tests {
             "diffuser mist rings must rise smoothly (max delta: {max_mist_delta})"
         );
         let min_s = shoji_samples.iter().copied().fold(f32::INFINITY, f32::min);
-        let max_s = shoji_samples.iter().copied().fold(f32::NEG_INFINITY, f32::max);
+        let max_s = shoji_samples
+            .iter()
+            .copied()
+            .fold(f32::NEG_INFINITY, f32::max);
         assert!(
             max_s - min_s > 0.03,
             "shoji cove lighting must modulate smoothly with breath phase (range: {min_s}..={max_s})"

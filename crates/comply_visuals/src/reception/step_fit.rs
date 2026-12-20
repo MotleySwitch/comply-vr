@@ -4,11 +4,11 @@ use bevy::ecs::system::Commands;
 use bevy::text::{FontSize, TextColor, TextFont};
 use bevy::ui::widget::Text;
 
-use crate::reception::types::{IntakeButtonAction, IntakeLabel, IntakeLobbyEntity};
 use crate::reception::layout::{
     KIOSK_ACCENT_TEAL, KIOSK_INK_MUTED, spawn_kiosk_action_button, spawn_kiosk_button_tagged,
     spawn_kiosk_card, spawn_kiosk_field_row, spawn_kiosk_heading,
 };
+use crate::reception::types::{IntakeButtonAction, IntakeLabel, IntakeLobbyEntity};
 
 /// Step 4: Seated Posture, Contextual 3D Chair Armrest Alignment (`FEAT-41`), & Desktop 3D Output.
 pub fn spawn_step_fit(commands: &mut Commands, parent: Entity) {
@@ -50,7 +50,8 @@ pub fn spawn_step_fit(commands: &mut Commands, parent: Entity) {
     ));
 
     // 2. Real-Life Chair Armrest Alignment & Elastic Restraints (`FEAT-41`)
-    let card_armrests = spawn_kiosk_card(commands, parent, "CHAIR ARMREST ALIGNMENT (REAL-LIFE FIT)");
+    let card_armrests =
+        spawn_kiosk_card(commands, parent, "CHAIR ARMREST ALIGNMENT (REAL-LIFE FIT)");
     let row_capture = spawn_kiosk_field_row(commands, card_armrests, "Armrest Capture");
     spawn_kiosk_action_button(
         commands,

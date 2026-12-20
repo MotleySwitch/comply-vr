@@ -11,7 +11,9 @@ use bevy::ecs::resource::Resource;
 use bevy::ecs::schedule::IntoScheduleConfigs;
 use bevy::ecs::system::{Commands, Res, ResMut};
 use bevy::time::Time;
-use comply_media::{AudioAuxBusHandle, DspAudioTap, INTERNAL_SAMPLE_RATE, MediaClock, PlaybackState};
+use comply_media::{
+    AudioAuxBusHandle, DspAudioTap, INTERNAL_SAMPLE_RATE, MediaClock, PlaybackState,
+};
 use comply_safety::ComplySet;
 use tracing::{info, warn};
 
@@ -24,8 +26,8 @@ pub use mixer::{
     BinauralBeatPreset, ChamberAmbienceConfig, ChamberAudioMixer, ChamberAudioRuntime,
     ChamberMixerControl, ChamberSfxEvent, ChamberSfxKind, DUAL_TAP_LEFT_DELAY_SECS,
     DUAL_TAP_RIGHT_DELAY_SECS, GAZE_FRICTION_MAX_GAIN, GAZE_PAINFUL_MAX_GAIN, NoiseBedMode,
-    SPEECH_DUCK_GAIN_6DB,
-    WHISPER_ECHO_DUAL_TAP_INTENSE_MAX_GAIN, WHISPER_ECHO_MAX_GAIN, WhisperEchoProcessor,
+    SPEECH_DUCK_GAIN_6DB, WHISPER_ECHO_DUAL_TAP_INTENSE_MAX_GAIN, WHISPER_ECHO_MAX_GAIN,
+    WhisperEchoProcessor,
 };
 pub use telemetry::{AudioTelemetry, DspSmoothingConfig, WAVEFORM_POINTS};
 pub use triple_buffer::{TripleBufferReader, TripleBufferWriter, triple_buffer};
@@ -76,10 +78,7 @@ impl Plugin for ComplyDspPlugin {
     }
 }
 
-fn install_chamber_audio_mixer(
-    mut commands: Commands,
-    aux_bus: Option<Res<AudioAuxBusHandle>>,
-) {
+fn install_chamber_audio_mixer(mut commands: Commands, aux_bus: Option<Res<AudioAuxBusHandle>>) {
     let (mixer, control, sfx_prod) = ChamberAudioMixer::create_pair(INTERNAL_SAMPLE_RATE);
     if let Some(bus) = aux_bus {
         bus.0.install_aux_source(Box::new(mixer));

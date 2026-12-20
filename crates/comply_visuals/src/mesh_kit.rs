@@ -330,7 +330,10 @@ pub fn build_swept_profile(
     uv_scale: f32,
 ) -> Mesh {
     assert!(spine.len() >= 2, "swept spine requires at least 2 points");
-    assert!(profile.len() >= 3, "swept profile requires at least 3 points");
+    assert!(
+        profile.len() >= 3,
+        "swept profile requires at least 3 points"
+    );
 
     let n_pts = spine.len();
     let n_prof = profile.len();
@@ -758,10 +761,21 @@ mod tests {
         };
 
         assert!(!positions.is_empty(), "{name}: empty positions");
-        assert_eq!(positions.len(), normals.len(), "{name}: normal len mismatch");
+        assert_eq!(
+            positions.len(),
+            normals.len(),
+            "{name}: normal len mismatch"
+        );
         assert_eq!(positions.len(), uvs.len(), "{name}: uv len mismatch");
-        assert_eq!(positions.len(), tangents.len(), "{name}: tangent len mismatch");
-        assert!(indices.len() >= 3 && indices.len() % 3 == 0, "{name}: invalid index count");
+        assert_eq!(
+            positions.len(),
+            tangents.len(),
+            "{name}: tangent len mismatch"
+        );
+        assert!(
+            indices.len() >= 3 && indices.len() % 3 == 0,
+            "{name}: invalid index count"
+        );
 
         for (i, n) in normals.iter().enumerate() {
             let len = Vec3::from_array(*n).length();
@@ -771,7 +785,10 @@ mod tests {
             );
         }
         for (i, uv) in uvs.iter().enumerate() {
-            assert!(uv[0].is_finite() && uv[1].is_finite(), "{name}: non-finite UV at {i}");
+            assert!(
+                uv[0].is_finite() && uv[1].is_finite(),
+                "{name}: non-finite UV at {i}"
+            );
         }
 
         // Verify every triangle has valid bounds and non-zero area.

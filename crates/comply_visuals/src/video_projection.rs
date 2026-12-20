@@ -284,7 +284,9 @@ pub fn focal_anchor_local_z_for_projection(
         VideoProjectionMode::Flat => 0.0,
         VideoProjectionMode::CurvedMonolith => -dist,
         VideoProjectionMode::OpticalVisor => -MIN_FOCAL_CONVERGENCE_M,
-        VideoProjectionMode::Dome180 | VideoProjectionMode::Dome360 => -config.dome_radius_m.max(1.0),
+        VideoProjectionMode::Dome180 | VideoProjectionMode::Dome360 => {
+            -config.dome_radius_m.max(1.0)
+        }
     }
 }
 
@@ -334,7 +336,11 @@ pub struct ReactiveChamberLight {
 }
 
 impl ReactiveChamberLight {
-    pub const fn new(zone: BorderLightZone, point_light_intensity: f32, emissive_gain: f32) -> Self {
+    pub const fn new(
+        zone: BorderLightZone,
+        point_light_intensity: f32,
+        emissive_gain: f32,
+    ) -> Self {
         Self {
             zone,
             point_light_intensity,
@@ -447,14 +453,54 @@ pub fn spawn_video_chamber_accent_lights(
 
     // 8 perimeter positions framing the focal screen at comfortable peripheral depth.
     let placements: [(BorderLightZone, Vec3, bool, bool); BORDER_LIGHT_ZONE_COUNT] = [
-        (BorderLightZone::TopLeft, Vec3::new(-1.35, eye.y + 0.95, -2.35), false, true),
-        (BorderLightZone::TopCenter, Vec3::new(0.0, eye.y + 1.02, -2.40), false, false),
-        (BorderLightZone::TopRight, Vec3::new(1.35, eye.y + 0.95, -2.35), false, true),
-        (BorderLightZone::RightCenter, Vec3::new(1.68, eye.y, -2.15), true, true),
-        (BorderLightZone::BottomRight, Vec3::new(1.35, eye.y - 0.92, -2.35), false, false),
-        (BorderLightZone::BottomCenter, Vec3::new(0.0, eye.y - 0.98, -2.40), false, true),
-        (BorderLightZone::BottomLeft, Vec3::new(-1.35, eye.y - 0.92, -2.35), false, false),
-        (BorderLightZone::LeftCenter, Vec3::new(-1.68, eye.y, -2.15), true, true),
+        (
+            BorderLightZone::TopLeft,
+            Vec3::new(-1.35, eye.y + 0.95, -2.35),
+            false,
+            true,
+        ),
+        (
+            BorderLightZone::TopCenter,
+            Vec3::new(0.0, eye.y + 1.02, -2.40),
+            false,
+            false,
+        ),
+        (
+            BorderLightZone::TopRight,
+            Vec3::new(1.35, eye.y + 0.95, -2.35),
+            false,
+            true,
+        ),
+        (
+            BorderLightZone::RightCenter,
+            Vec3::new(1.68, eye.y, -2.15),
+            true,
+            true,
+        ),
+        (
+            BorderLightZone::BottomRight,
+            Vec3::new(1.35, eye.y - 0.92, -2.35),
+            false,
+            false,
+        ),
+        (
+            BorderLightZone::BottomCenter,
+            Vec3::new(0.0, eye.y - 0.98, -2.40),
+            false,
+            true,
+        ),
+        (
+            BorderLightZone::BottomLeft,
+            Vec3::new(-1.35, eye.y - 0.92, -2.35),
+            false,
+            false,
+        ),
+        (
+            BorderLightZone::LeftCenter,
+            Vec3::new(-1.68, eye.y, -2.15),
+            true,
+            true,
+        ),
     ];
 
     let mut spawned = Vec::with_capacity(BORDER_LIGHT_ZONE_COUNT);
@@ -500,14 +546,15 @@ mod tests {
     use bevy::mesh::VertexAttributeValues;
     use comply_media::VideoStereoLayout;
 
-    fn extract_positions_and_normals(mesh: &Mesh) -> (Vec<Vec3>, Vec<Vec3>, Vec<[f32; 2]>, Vec<u32>) {
+    fn extract_positions_and_normals(
+        mesh: &Mesh,
+    ) -> (Vec<Vec3>, Vec<Vec3>, Vec<[f32; 2]>, Vec<u32>) {
         let VertexAttributeValues::Float32x3(pos) =
             mesh.attribute(Mesh::ATTRIBUTE_POSITION).unwrap()
         else {
             panic!("expected Float32x3 positions");
         };
-        let VertexAttributeValues::Float32x3(nrm) =
-            mesh.attribute(Mesh::ATTRIBUTE_NORMAL).unwrap()
+        let VertexAttributeValues::Float32x3(nrm) = mesh.attribute(Mesh::ATTRIBUTE_NORMAL).unwrap()
         else {
             panic!("expected Float32x3 normals");
         };
@@ -579,7 +626,10 @@ mod tests {
                 );
                 checked_tris += 1;
             }
-            assert!(checked_tris > 0, "{mode:?} had zero non-degenerate triangles");
+            assert!(
+                checked_tris > 0,
+                "{mode:?} had zero non-degenerate triangles"
+            );
 
             // Verify vertex normals also point inward toward eye origin.
             for (pos, nrm) in positions.iter().zip(normals.iter()) {

@@ -7,9 +7,6 @@ use bevy::ui::widget::{Button, Text};
 use bevy::ui::{BackgroundColor, BorderColor, FlexDirection, Node, UiRect, Val};
 use comply_director::BUILTIN_ENVIRONMENTS;
 
-use crate::reception::types::{
-    IntakeButtonAction, IntakeButtonBaseColor, IntakeLabel, IntakeLobbyEntity,
-};
 use crate::reception::layout::{
     KIOSK_ACCENT_TEAL, KIOSK_FIELD_BG, KIOSK_INK_MUTED, KIOSK_INK_PRIMARY, KIOSK_RULE_BORDER,
     spawn_kiosk_action_button, spawn_kiosk_button_tagged, spawn_kiosk_card, spawn_kiosk_field_row,
@@ -17,6 +14,9 @@ use crate::reception::layout::{
 };
 use crate::reception::room::reception_chamber_transom_color;
 use crate::reception::state::ReceptionChamberCard;
+use crate::reception::types::{
+    IntakeButtonAction, IntakeButtonBaseColor, IntakeLabel, IntakeLobbyEntity,
+};
 
 /// Step 3: 3x3 Visual Chamber Assignment Grid (live-tints Reception corridor transom) + Atmosphere & Pacing.
 pub fn spawn_step_chamber(commands: &mut Commands, parent: Entity) {

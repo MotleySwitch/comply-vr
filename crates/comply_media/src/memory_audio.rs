@@ -60,7 +60,10 @@ pub fn interleave_and_resample_to_48k_stereo(
 /// Decodes raw compressed audio bytes (`.mp3`, `.wav`, `.ogg`, `.flac`, `.m4a`, `.aac`) in-memory
 /// using Symphonia when the `audio-symphonia` feature is enabled.
 #[cfg(feature = "audio-symphonia")]
-pub fn decode_audio_bytes_symphonia(bytes: Vec<u8>, filename_hint: &str) -> Result<Vec<f32>, String> {
+pub fn decode_audio_bytes_symphonia(
+    bytes: Vec<u8>,
+    filename_hint: &str,
+) -> Result<Vec<f32>, String> {
     use std::io::Cursor;
     use std::path::Path;
 
@@ -73,7 +76,10 @@ pub fn decode_audio_bytes_symphonia(bytes: Vec<u8>, filename_hint: &str) -> Resu
     use symphonia::core::probe::Hint;
 
     let mut hint = Hint::new();
-    if let Some(ext) = Path::new(filename_hint).extension().and_then(|e| e.to_str()) {
+    if let Some(ext) = Path::new(filename_hint)
+        .extension()
+        .and_then(|e| e.to_str())
+    {
         hint.with_extension(ext);
     }
 
@@ -244,7 +250,8 @@ impl InMemoryAudioPlayer {
         } else {
             0.0
         };
-        let target_frame = ((clamped_secs * INTERNAL_SAMPLE_RATE as f64).round() as usize).min(total_frames);
+        let target_frame =
+            ((clamped_secs * INTERNAL_SAMPLE_RATE as f64).round() as usize).min(total_frames);
 
         self.cursor_sample = target_frame * INTERNAL_CHANNELS;
         self.generation = generation;
@@ -279,8 +286,8 @@ impl InMemoryAudioPlayer {
             if to_push == 0 {
                 break;
             }
-            let pushed =
-                prod.push_slice(&self.pcm_48k_stereo[self.cursor_sample..self.cursor_sample + to_push]);
+            let pushed = prod
+                .push_slice(&self.pcm_48k_stereo[self.cursor_sample..self.cursor_sample + to_push]);
             self.cursor_sample += pushed;
             if pushed == 0 {
                 break;

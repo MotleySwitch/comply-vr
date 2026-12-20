@@ -327,10 +327,7 @@ pub fn update_aftercare_room(
     mut transition_writer: MessageWriter<RequestSessionTransition>,
     mut exit_writer: MessageWriter<AppExit>,
 ) {
-    let dt = time
-        .map(|t| t.delta_secs())
-        .unwrap_or(0.0)
-        .clamp(0.0, 0.1);
+    let dt = time.map(|t| t.delta_secs()).unwrap_or(0.0).clamp(0.0, 0.1);
     grounding.elapsed_secs += dt;
 
     // Hands-on VR awareness check: tapping both triggers confirms grounding immediately.

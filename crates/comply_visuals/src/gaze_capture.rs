@@ -39,7 +39,8 @@ use tracing::info;
 use crate::pse_limiter::PseLimiterPassSet;
 
 /// Canonical WGSL shader source for the comfort-safe peripheral vignette & directional chevrons.
-pub const CHAMBER_VIGNETTE_WGSL: &str = include_str!("../../../assets/shaders/chamber_vignette.wgsl");
+pub const CHAMBER_VIGNETTE_WGSL: &str =
+    include_str!("../../../assets/shaders/chamber_vignette.wgsl");
 
 /// GPU-extracted per-camera vignette & directional guide uniform settings.
 #[derive(Component, ExtractComponent, Clone, Copy, Debug, PartialEq, ShaderType)]
@@ -100,14 +101,15 @@ pub struct GazeCaptureVisualsPlugin;
 
 impl Plugin for GazeCaptureVisualsPlugin {
     fn build(&self, app: &mut App) {
-        let shader_handle = if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
-            Some(shaders.add(Shader::from_wgsl(
-                CHAMBER_VIGNETTE_WGSL,
-                "assets/shaders/chamber_vignette.wgsl",
-            )))
-        } else {
-            None
-        };
+        let shader_handle =
+            if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
+                Some(shaders.add(Shader::from_wgsl(
+                    CHAMBER_VIGNETTE_WGSL,
+                    "assets/shaders/chamber_vignette.wgsl",
+                )))
+            } else {
+                None
+            };
 
         app.init_resource::<ChevronPulsePhase>()
             .add_plugins((
@@ -259,7 +261,12 @@ fn sync_vignette_settings(
     let (tunnel_dim, tunnel_desat) = mind_drain
         .as_deref()
         .filter(|d| d.active)
-        .map(|d| (d.tunnel_factor.clamp(0.0, 0.90), d.desaturation_factor.clamp(0.0, 0.85)))
+        .map(|d| {
+            (
+                d.tunnel_factor.clamp(0.0, 0.90),
+                d.desaturation_factor.clamp(0.0, 0.85),
+            )
+        })
         .unwrap_or((0.0, 0.0));
 
     let updated = ChamberVignetteSettings {
@@ -633,9 +640,8 @@ mod tests {
 
     #[test]
     fn gpu_chamber_vignette_shader_darkens_periphery_and_preserves_center() {
-        let instance = wgpu::Instance::new(
-            wgpu::InstanceDescriptor::new_without_display_handle_from_env(),
-        );
+        let instance =
+            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
         let adapter = futures_lite::future::block_on(instance.request_adapter(
             &wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
@@ -728,7 +734,10 @@ mod tests {
             &sampler,
             ChamberVignetteSettings::default(),
         );
-        assert!(c0[0] >= 250 && corner0[0] >= 250, "Deadzone must preserve 100% clarity: {c0:?} / {corner0:?}");
+        assert!(
+            c0[0] >= 250 && corner0[0] >= 250,
+            "Deadzone must preserve 100% clarity: {c0:?} / {corner0:?}"
+        );
 
         // 2. LookAway (strength = 0.55): center stays 100% clear while outer corner narrows smoothly!
         let (c1, corner1) = render_vignette_on_gpu(
@@ -877,7 +886,9 @@ mod tests {
             mock_pse
                 .in_set(Core3dSystems::PostProcess)
                 .after(mock_tonemapping),
-            mock_ui.after(Core3dSystems::PostProcess).before(mock_upscaling),
+            mock_ui
+                .after(Core3dSystems::PostProcess)
+                .before(mock_upscaling),
             mock_upscaling.after(Core3dSystems::PostProcess),
         ));
 
@@ -911,7 +922,9 @@ mod tests {
 
         let mut app = App::new();
         app.insert_resource(ProfilePath(None))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(16)))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                16,
+            )))
             .add_plugins((
                 TimePlugin,
                 StatesPlugin,
@@ -957,7 +970,10 @@ mod tests {
                 .set(non_cond);
             app.update();
             assert_eq!(
-                *app.world().entity(cam).get::<ChamberVignetteSettings>().unwrap(),
+                *app.world()
+                    .entity(cam)
+                    .get::<ChamberVignetteSettings>()
+                    .unwrap(),
                 ChamberVignetteSettings::default(),
                 "must zero all vignette/frost/tunneling effects in {non_cond:?}"
             );
@@ -968,7 +984,11 @@ mod tests {
             .resource_mut::<NextState<SessionState>>()
             .set(SessionState::ConditioningActive);
         app.update();
-        let active = *app.world().entity(cam).get::<ChamberVignetteSettings>().unwrap();
+        let active = *app
+            .world()
+            .entity(cam)
+            .get::<ChamberVignetteSettings>()
+            .unwrap();
         assert!(active.vignette_strength > 0.5);
         assert!(active.punishment_harsh_glare > 0.9);
         assert!(active.punishment_frost > 0.9);

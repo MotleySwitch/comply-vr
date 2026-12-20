@@ -258,7 +258,12 @@ mod tests {
             .add_message::<ChamberSfxEvent>()
             .add_message::<CalibratePostureEvent>()
             .init_resource::<XrInputSnapshot>()
-            .add_plugins((TimePlugin, StatesPlugin, ComplySafetyPlugin, ComplyDirectorPlugin));
+            .add_plugins((
+                TimePlugin,
+                StatesPlugin,
+                ComplySafetyPlugin,
+                ComplyDirectorPlugin,
+            ));
         app
     }
 

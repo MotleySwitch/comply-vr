@@ -10,8 +10,8 @@ use comply_media::{
 use comply_safety::{
     CognitiveOverloadMode, ConditioningMode, EndBehavior, ForcedFocusLockMode, FractionationMode,
     GazePunishmentIntifaceMode, GazePunishmentMode, IntifaceDriveMode, MindDrainMode,
-    NodComplianceMode, PhotosensitivityTier, PostureMode, StereoDesktopMode,
-    UnreliableRealityMode, VrMirrorFraming, VrMirrorMode, sanitize_session_designation,
+    NodComplianceMode, PhotosensitivityTier, PostureMode, StereoDesktopMode, UnreliableRealityMode,
+    VrMirrorFraming, VrMirrorMode, sanitize_session_designation,
 };
 
 /// Cross-platform clipboard target for copying Reception-configured CLI arguments (`FEAT-61`).
@@ -126,7 +126,9 @@ fn write_text_to_system_clipboard(text: &str) -> Result<(), String> {
             .write_all(text.as_bytes())
             .map_err(|e| format!("pbcopy write failed: {e}"))?;
     }
-    let status = child.wait().map_err(|e| format!("pbcopy wait failed: {e}"))?;
+    let status = child
+        .wait()
+        .map_err(|e| format!("pbcopy wait failed: {e}"))?;
     if status.success() {
         Ok(())
     } else {
@@ -287,7 +289,11 @@ pub struct CliExportResult {
 pub fn shell_quote_arg(arg: &str) -> String {
     let safe_unquoted = !arg.is_empty()
         && arg.bytes().all(|b| {
-            b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.' | b'/' | b':' | b'\\' | b'=' | b',' | b'+' | b'@')
+            b.is_ascii_alphanumeric()
+                || matches!(
+                    b,
+                    b'-' | b'_' | b'.' | b'/' | b':' | b'\\' | b'=' | b',' | b'+' | b'@'
+                )
         });
     if safe_unquoted {
         return arg.to_string();
@@ -392,7 +398,8 @@ pub fn format_session_cli_args(snap: &CliExportSnapshot) -> CliExportResult {
     {
         missing_consent_gates.push("Tier 3 Expanded Hypno");
     }
-    if snap.gaze_punishment == GazePunishmentMode::Painful && !snap.painful_punishment_acknowledged {
+    if snap.gaze_punishment == GazePunishmentMode::Painful && !snap.painful_punishment_acknowledged
+    {
         missing_consent_gates.push("Painful Look-Away Mode");
     }
     let included_skip_intake = missing_consent_gates.is_empty();
@@ -401,10 +408,11 @@ pub fn format_session_cli_args(snap: &CliExportSnapshot) -> CliExportResult {
     let mut tokens: Vec<String> = Vec::new();
     let mut query_pairs: Vec<(String, String)> = Vec::new();
 
-    let push_flag = |tokens: &mut Vec<String>, query: &mut Vec<(String, String)>, flag: &str, qkey: &str| {
-        tokens.push(flag.to_string());
-        query.push((qkey.to_string(), "1".to_string()));
-    };
+    let push_flag =
+        |tokens: &mut Vec<String>, query: &mut Vec<(String, String)>, flag: &str, qkey: &str| {
+            tokens.push(flag.to_string());
+            query.push((qkey.to_string(), "1".to_string()));
+        };
     let push_kv = |tokens: &mut Vec<String>,
                    query: &mut Vec<(String, String)>,
                    flag: &str,
@@ -416,7 +424,12 @@ pub fn format_session_cli_args(snap: &CliExportSnapshot) -> CliExportResult {
     };
 
     if included_skip_intake {
-        push_flag(&mut tokens, &mut query_pairs, "--skip-intake", "skip_intake");
+        push_flag(
+            &mut tokens,
+            &mut query_pairs,
+            "--skip-intake",
+            "skip_intake",
+        );
     }
 
     match snap.stereo_desktop_mode {
@@ -616,71 +629,166 @@ pub fn format_session_cli_args(snap: &CliExportSnapshot) -> CliExportResult {
     match snap.unreliable_reality {
         UnreliableRealityMode::Off => {}
         UnreliableRealityMode::Subtle => {
-            push_kv(&mut tokens, &mut query_pairs, "--reality-drift", "reality_drift", "subtle".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--reality-drift",
+                "reality_drift",
+                "subtle".to_string(),
+            );
         }
         UnreliableRealityMode::Playful => {
-            push_kv(&mut tokens, &mut query_pairs, "--reality-drift", "reality_drift", "playful".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--reality-drift",
+                "reality_drift",
+                "playful".to_string(),
+            );
         }
     }
     match snap.focus_lock {
         ForcedFocusLockMode::Off => {}
         ForcedFocusLockMode::Gentle => {
-            push_kv(&mut tokens, &mut query_pairs, "--focus-lock", "focus_lock", "gentle".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--focus-lock",
+                "focus_lock",
+                "gentle".to_string(),
+            );
         }
         ForcedFocusLockMode::Strict => {
-            push_kv(&mut tokens, &mut query_pairs, "--focus-lock", "focus_lock", "strict".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--focus-lock",
+                "focus_lock",
+                "strict".to_string(),
+            );
         }
     }
     match snap.mind_drain {
         MindDrainMode::Off => {}
         MindDrainMode::Subtle => {
-            push_kv(&mut tokens, &mut query_pairs, "--mind-drain", "mind_drain", "subtle".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--mind-drain",
+                "mind_drain",
+                "subtle".to_string(),
+            );
         }
         MindDrainMode::Intense => {
-            push_kv(&mut tokens, &mut query_pairs, "--mind-drain", "mind_drain", "intense".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--mind-drain",
+                "mind_drain",
+                "intense".to_string(),
+            );
         }
     }
     match snap.fractionation {
         FractionationMode::Off => {}
         FractionationMode::Gentle => {
-            push_kv(&mut tokens, &mut query_pairs, "--fractionation", "fractionation", "gentle".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--fractionation",
+                "fractionation",
+                "gentle".to_string(),
+            );
         }
         FractionationMode::Intense => {
-            push_kv(&mut tokens, &mut query_pairs, "--fractionation", "fractionation", "intense".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--fractionation",
+                "fractionation",
+                "intense".to_string(),
+            );
         }
     }
     match snap.nod_compliance {
         NodComplianceMode::Off => {}
         NodComplianceMode::Gentle => {
-            push_kv(&mut tokens, &mut query_pairs, "--nod-prompts", "nod_prompts", "gentle".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--nod-prompts",
+                "nod_prompts",
+                "gentle".to_string(),
+            );
         }
         NodComplianceMode::Strict => {
-            push_kv(&mut tokens, &mut query_pairs, "--nod-prompts", "nod_prompts", "strict".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--nod-prompts",
+                "nod_prompts",
+                "strict".to_string(),
+            );
         }
     }
     match snap.cognitive_overload {
         CognitiveOverloadMode::Off => {}
         CognitiveOverloadMode::Subtle => {
-            push_kv(&mut tokens, &mut query_pairs, "--cognitive-overload", "cognitive_overload", "subtle".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--cognitive-overload",
+                "cognitive_overload",
+                "subtle".to_string(),
+            );
         }
         CognitiveOverloadMode::Intense => {
-            push_kv(&mut tokens, &mut query_pairs, "--cognitive-overload", "cognitive_overload", "intense".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--cognitive-overload",
+                "cognitive_overload",
+                "intense".to_string(),
+            );
         }
     }
     match snap.gaze_punishment {
         GazePunishmentMode::Off => {}
         GazePunishmentMode::Mild => {
-            push_kv(&mut tokens, &mut query_pairs, "--gaze-punishment", "gaze_punishment", "mild".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--gaze-punishment",
+                "gaze_punishment",
+                "mild".to_string(),
+            );
         }
         GazePunishmentMode::Strict => {
-            push_kv(&mut tokens, &mut query_pairs, "--gaze-punishment", "gaze_punishment", "strict".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--gaze-punishment",
+                "gaze_punishment",
+                "strict".to_string(),
+            );
         }
         GazePunishmentMode::Painful => {
-            push_kv(&mut tokens, &mut query_pairs, "--gaze-punishment", "gaze_punishment", "painful".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--gaze-punishment",
+                "gaze_punishment",
+                "painful".to_string(),
+            );
         }
     }
     if snap.pause_media_on_look_away {
-        push_flag(&mut tokens, &mut query_pairs, "--pause-on-look-away", "pause_on_look_away");
+        push_flag(
+            &mut tokens,
+            &mut query_pairs,
+            "--pause-on-look-away",
+            "pause_on_look_away",
+        );
     }
     if snap.gaze_punishment_intiface_mode == GazePunishmentIntifaceMode::AversivePulse {
         push_kv(
@@ -693,24 +801,54 @@ pub fn format_session_cli_args(snap: &CliExportSnapshot) -> CliExportResult {
     }
 
     if !snap.chamber_hum_enabled {
-        push_kv(&mut tokens, &mut query_pairs, "--chamber-hum", "chamber_hum", "off".to_string());
+        push_kv(
+            &mut tokens,
+            &mut query_pairs,
+            "--chamber-hum",
+            "chamber_hum",
+            "off".to_string(),
+        );
     }
     match snap.noise_bed {
         NoiseBedMode::Off => {}
         NoiseBedMode::Pink => {
-            push_kv(&mut tokens, &mut query_pairs, "--noise-bed", "noise_bed", "pink".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--noise-bed",
+                "noise_bed",
+                "pink".to_string(),
+            );
         }
         NoiseBedMode::Brown => {
-            push_kv(&mut tokens, &mut query_pairs, "--noise-bed", "noise_bed", "brown".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--noise-bed",
+                "noise_bed",
+                "brown".to_string(),
+            );
         }
     }
     match snap.binaural_preset {
         BinauralBeatPreset::Off => {}
         BinauralBeatPreset::Alpha10Hz => {
-            push_kv(&mut tokens, &mut query_pairs, "--binaural", "binaural", "alpha".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--binaural",
+                "binaural",
+                "alpha".to_string(),
+            );
         }
         BinauralBeatPreset::Theta5_5Hz => {
-            push_kv(&mut tokens, &mut query_pairs, "--binaural", "binaural", "theta".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--binaural",
+                "binaural",
+                "theta".to_string(),
+            );
         }
     }
     if (snap.synth_gain - 0.20).abs() > 0.01 {
@@ -734,14 +872,32 @@ pub fn format_session_cli_args(snap: &CliExportSnapshot) -> CliExportResult {
     match snap.mantra_style {
         MantraTextStyle::SoftDrift => {}
         MantraTextStyle::Teleprompter => {
-            push_kv(&mut tokens, &mut query_pairs, "--mantra-style", "mantra_style", "teleprompter".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--mantra-style",
+                "mantra_style",
+                "teleprompter".to_string(),
+            );
         }
         MantraTextStyle::RhythmicPulse => {
-            push_kv(&mut tokens, &mut query_pairs, "--mantra-style", "mantra_style", "pulse".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--mantra-style",
+                "mantra_style",
+                "pulse".to_string(),
+            );
         }
     }
     if snap.mic_breath_enabled {
-        push_kv(&mut tokens, &mut query_pairs, "--mic-breath", "mic_breath", "on".to_string());
+        push_kv(
+            &mut tokens,
+            &mut query_pairs,
+            "--mic-breath",
+            "mic_breath",
+            "on".to_string(),
+        );
     }
     if snap.intiface_enabled {
         push_flag(&mut tokens, &mut query_pairs, "--intiface", "intiface");
@@ -802,19 +958,41 @@ pub fn format_session_cli_args(snap: &CliExportSnapshot) -> CliExportResult {
     match snap.photosensitivity_tier {
         PhotosensitivityTier::StrictSafe => {}
         PhotosensitivityTier::GentleEntrainment => {
-            push_kv(&mut tokens, &mut query_pairs, "--safety-tier", "safety_tier", "gentle".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--safety-tier",
+                "safety_tier",
+                "gentle".to_string(),
+            );
         }
         PhotosensitivityTier::ExpandedHypno => {
-            push_kv(&mut tokens, &mut query_pairs, "--safety-tier", "safety_tier", "expanded".to_string());
+            push_kv(
+                &mut tokens,
+                &mut query_pairs,
+                "--safety-tier",
+                "safety_tier",
+                "expanded".to_string(),
+            );
         }
     }
     if snap.photosensitivity_tier == PhotosensitivityTier::ExpandedHypno
         && snap.expanded_hypno_acknowledged
     {
-        push_flag(&mut tokens, &mut query_pairs, "--confirm-tier3", "confirm_tier3");
+        push_flag(
+            &mut tokens,
+            &mut query_pairs,
+            "--confirm-tier3",
+            "confirm_tier3",
+        );
     }
     if snap.gaze_punishment == GazePunishmentMode::Painful && snap.painful_punishment_acknowledged {
-        push_flag(&mut tokens, &mut query_pairs, "--confirm-painful", "confirm_painful");
+        push_flag(
+            &mut tokens,
+            &mut query_pairs,
+            "--confirm-painful",
+            "confirm_painful",
+        );
     }
 
     let args_string = tokens

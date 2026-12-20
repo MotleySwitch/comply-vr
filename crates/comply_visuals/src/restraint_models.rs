@@ -134,7 +134,11 @@ pub fn update_restraint_status_leds(
             | SessionState::SleepFadeOut => 1.0,
             SessionState::AwakeningSequence => {
                 let rev_slot = (3u8.saturating_sub(led.sequence_order) as f32) * 0.11;
-                1.0 - smoothstep(0.05 + rev_slot, 0.28 + rev_slot, progress.awakening_progress)
+                1.0 - smoothstep(
+                    0.05 + rev_slot,
+                    0.28 + rev_slot,
+                    progress.awakening_progress,
+                )
             }
             _ => 0.0,
         };
@@ -268,12 +272,12 @@ pub fn spawn_detailed_conditioning_chair(
         build_contoured_cushion(0.74, 0.13, 0.82, 0.042, 5),
         Transform::from_xyz(0.0, 0.49, -0.04),
     ));
-    let backrest_tf = Transform::from_xyz(0.0, 0.95, 0.40).with_rotation(Quat::from_rotation_x(0.32));
+    let backrest_tf =
+        Transform::from_xyz(0.0, 0.95, 0.40).with_rotation(Quat::from_rotation_x(0.32));
     pad_parts.push((
         build_contoured_cushion(0.68, 0.12, 0.88, 0.048, 6),
         backrest_tf
-            * Transform::from_xyz(0.0, 0.0, -0.04)
-                .with_rotation(Quat::from_rotation_x(-FRAC_PI_2)),
+            * Transform::from_xyz(0.0, 0.0, -0.04).with_rotation(Quat::from_rotation_x(-FRAC_PI_2)),
     ));
     shell_parts.push((
         build_beveled_cuboid(Vec3::new(0.74, 0.92, 0.075), 0.022),
@@ -285,8 +289,7 @@ pub fn spawn_detailed_conditioning_chair(
     pad_parts.push((
         build_contoured_cushion(0.34, 0.09, 0.22, 0.028, 3),
         head_tf
-            * Transform::from_xyz(0.0, 0.0, -0.03)
-                .with_rotation(Quat::from_rotation_x(-FRAC_PI_2)),
+            * Transform::from_xyz(0.0, 0.0, -0.03).with_rotation(Quat::from_rotation_x(-FRAC_PI_2)),
     ));
     shell_parts.push((
         build_beveled_cuboid(Vec3::new(0.38, 0.25, 0.065), 0.018),
@@ -409,17 +412,16 @@ pub const fn armrest_anchor_eyelet_pos(side: HandSide) -> Vec3 {
 
 /// Builds a smooth segmented tubular elastic band mesh from `start` to `end` with natural
 /// catenary sag when relaxed (`tension == 0.0`) that pulls taut and narrows subtly under stretch.
-pub fn build_elastic_tether_mesh(
-    start: Vec3,
-    end: Vec3,
-    tension: f32,
-    rest_radius: f32,
-) -> Mesh {
+pub fn build_elastic_tether_mesh(start: Vec3, end: Vec3, tension: f32, rest_radius: f32) -> Mesh {
     let t = tension.clamp(0.0, 1.0);
     let chord = end - start;
     let chord_len = chord.length().max(1e-4);
     let forward = chord / chord_len;
-    let ref_up = if forward.y.abs() > 0.92 { Vec3::Z } else { Vec3::Y };
+    let ref_up = if forward.y.abs() > 0.92 {
+        Vec3::Z
+    } else {
+        Vec3::Y
+    };
     let right = forward.cross(ref_up).normalize_or(Vec3::X);
     let up = right.cross(forward).normalize_or(Vec3::Y);
 
@@ -458,7 +460,8 @@ pub fn build_elastic_tether_mesh(
         let local_up = local_right.cross(tangent).normalize_or(up);
 
         // Slightly flare ends near the anchor/cuff grommets for crisp mechanical seating.
-        let end_flare = 1.0 + 0.18 * (1.0 - (2.0 * u - 1.0).abs().min(1.0) * 0.0 + (2.0 * u - 1.0).abs().powi(6));
+        let end_flare = 1.0
+            + 0.18 * (1.0 - (2.0 * u - 1.0).abs().min(1.0) * 0.0 + (2.0 * u - 1.0).abs().powi(6));
         let r = radius * end_flare;
 
         for s in 0..ELASTIC_TETHER_SIDES {
@@ -591,14 +594,10 @@ pub fn update_elastic_restraint_tethers(
         (&ElasticWristCuff, &mut Transform, &mut Visibility),
         Without<ElasticRestraintTether>,
     >,
-    mut tethers: Query<
-        (&mut ElasticRestraintTether, &mut Visibility),
-        Without<ElasticWristCuff>,
-    >,
+    mut tethers: Query<(&mut ElasticRestraintTether, &mut Visibility), Without<ElasticWristCuff>>,
 ) {
     let current = *state.get();
-    let hide_sleep_idle =
-        current == SessionState::SleepFadeOut && progress.sleep_low_power_idle;
+    let hide_sleep_idle = current == SessionState::SleepFadeOut && progress.sleep_low_power_idle;
     let lum = progress.luminance_scale.clamp(0.0, 1.0);
 
     let stage_t = |order: u8| -> f32 {
@@ -612,7 +611,11 @@ pub fn update_elastic_restraint_tethers(
             | SessionState::SleepFadeOut => 1.0,
             SessionState::AwakeningSequence => {
                 let rev_slot = (3u8.saturating_sub(order)) as f32 * 0.11;
-                1.0 - smoothstep(0.05 + rev_slot, 0.28 + rev_slot, progress.awakening_progress)
+                1.0 - smoothstep(
+                    0.05 + rev_slot,
+                    0.28 + rev_slot,
+                    progress.awakening_progress,
+                )
             }
             _ => 0.0,
         }
@@ -696,8 +699,8 @@ pub fn update_elastic_restraint_tethers(
             tether.last_end = end;
         }
 
-        let mat_changed = (tension - tether.last_tension).abs() > 2e-3
-            || (lum - tether.last_lum).abs() > 2e-3;
+        let mat_changed =
+            (tension - tether.last_tension).abs() > 2e-3 || (lum - tether.last_lum).abs() > 2e-3;
         if mat_changed
             && let Some(mat_assets) = materials.as_deref_mut()
             && let Some(mut mat) = mat_assets.get_mut(&tether.material)
@@ -748,10 +751,7 @@ pub fn spawn_detailed_restraints(
         let reel_base = Transform::from_xyz(eyelet_pos.x, armrests.top_y, eyelet_pos.z);
 
         // Low-profile cylindrical tension reel housing seated flush on the front armrest.
-        static_dark.push((
-            build_knurled_collar(0.024, 0.044, 0.036, 14),
-            reel_base,
-        ));
+        static_dark.push((build_knurled_collar(0.024, 0.044, 0.036, 14), reel_base));
         static_pad.push((
             build_beveled_cuboid(Vec3::new(0.115, 0.016, 0.130), 0.005),
             reel_base * Transform::from_xyz(0.0, -0.012, 0.0),
@@ -762,9 +762,12 @@ pub fn spawn_detailed_restraints(
             reel_base * Transform::from_xyz(0.0, 0.012, 0.0),
         ));
         static_chrome.push((
-            Torus::new(0.0045, 0.016).mesh().minor_resolution(8).major_resolution(14).into(),
-            Transform::from_translation(eyelet_pos)
-                .with_rotation(Quat::from_rotation_x(FRAC_PI_2)),
+            Torus::new(0.0045, 0.016)
+                .mesh()
+                .minor_resolution(8)
+                .major_resolution(14)
+                .into(),
+            Transform::from_translation(eyelet_pos).with_rotation(Quat::from_rotation_x(FRAC_PI_2)),
         ));
 
         commands.spawn((
@@ -820,7 +823,11 @@ pub fn spawn_detailed_restraints(
         ),
         // Underside D-ring tether attachment loop.
         (
-            Torus::new(0.004, 0.013).mesh().minor_resolution(8).major_resolution(12).into(),
+            Torus::new(0.004, 0.013)
+                .mesh()
+                .minor_resolution(8)
+                .major_resolution(12)
+                .into(),
             Transform::from_xyz(0.0, -0.042, 0.0).with_rotation(Quat::from_rotation_y(FRAC_PI_2)),
         ),
     ]));
@@ -977,12 +984,12 @@ pub fn spawn_detailed_restraints(
         // to the armrests, preventing overlap with the armrest reel restraints
         // while still appearing to restrain the subject. Factors preserve the
         // default geometry when using default armrest values.
-        const HARNESS_OPEN_X_FACTOR: f32 = 0.886;   // ~0.39 / 0.44
-        const HARNESS_OPEN_Y_OFFSET: f32 = 0.735;   // ~1.48 - 0.745
-        const HARNESS_OPEN_Z_OFFSET: f32 = 0.48;    // ~0.14 - (-0.34)
+        const HARNESS_OPEN_X_FACTOR: f32 = 0.886; // ~0.39 / 0.44
+        const HARNESS_OPEN_Y_OFFSET: f32 = 0.735; // ~1.48 - 0.745
+        const HARNESS_OPEN_Z_OFFSET: f32 = 0.48; // ~0.14 - (-0.34)
         const HARNESS_CLOSED_X_FACTOR: f32 = 0.568; // ~0.25 / 0.44
         const HARNESS_CLOSED_Y_OFFSET: f32 = 0.385; // ~1.13 - 0.745
-        const HARNESS_CLOSED_Z_OFFSET: f32 = 0.32;  // ~-0.02 - (-0.34)
+        const HARNESS_CLOSED_Z_OFFSET: f32 = 0.32; // ~-0.02 - (-0.34)
         let open_pos = Vec3::new(
             side * armrests.half_width_m * HARNESS_OPEN_X_FACTOR,
             armrests.top_y + HARNESS_OPEN_Y_OFFSET,
@@ -1290,8 +1297,14 @@ pub(crate) fn populate_entrainment_visor_geometry(
 
     match visor_style {
         EntrainmentVisorStyle::ClinicalVisor => {
-            let (shell_parts, dark_parts, chrome_parts, trim_parts, left_led_parts, right_led_parts) =
-                build_clinical_visor_geometry();
+            let (
+                shell_parts,
+                dark_parts,
+                chrome_parts,
+                trim_parts,
+                left_led_parts,
+                right_led_parts,
+            ) = build_clinical_visor_geometry();
             spawn_visor_mesh_bucket(
                 commands,
                 rig_root,
@@ -1573,12 +1586,30 @@ fn build_clinical_visor_geometry() -> (
     // 5. Ten recessed perimeter optical diffuser LED pods (5 Left-Eye + 5 Right-Eye) facing the eyes.
     let horiz_pod = build_beveled_cuboid(Vec3::new(0.040, 0.010, 0.012), 0.003);
     let vert_pod = build_beveled_cuboid(Vec3::new(0.010, 0.044, 0.012), 0.003);
-    for (sign, bucket) in [(-1.0_f32, &mut left_led_parts), (1.0_f32, &mut right_led_parts)] {
-        bucket.push((horiz_pod.clone(), Transform::from_xyz(sign * 0.048, 0.083, 0.026)));
-        bucket.push((horiz_pod.clone(), Transform::from_xyz(sign * 0.116, 0.079, 0.028)));
-        bucket.push((vert_pod.clone(), Transform::from_xyz(sign * 0.160, 0.0, 0.028)));
-        bucket.push((horiz_pod.clone(), Transform::from_xyz(sign * 0.116, -0.080, 0.028)));
-        bucket.push((horiz_pod.clone(), Transform::from_xyz(sign * 0.048, -0.077, 0.026)));
+    for (sign, bucket) in [
+        (-1.0_f32, &mut left_led_parts),
+        (1.0_f32, &mut right_led_parts),
+    ] {
+        bucket.push((
+            horiz_pod.clone(),
+            Transform::from_xyz(sign * 0.048, 0.083, 0.026),
+        ));
+        bucket.push((
+            horiz_pod.clone(),
+            Transform::from_xyz(sign * 0.116, 0.079, 0.028),
+        ));
+        bucket.push((
+            vert_pod.clone(),
+            Transform::from_xyz(sign * 0.160, 0.0, 0.028),
+        ));
+        bucket.push((
+            horiz_pod.clone(),
+            Transform::from_xyz(sign * 0.116, -0.080, 0.028),
+        ));
+        bucket.push((
+            horiz_pod.clone(),
+            Transform::from_xyz(sign * 0.048, -0.077, 0.026),
+        ));
     }
 
     (
@@ -1611,7 +1642,11 @@ fn build_gas_mask_eyepiece_arc(
     for i in 0..=steps {
         let t = i as f32 / steps as f32;
         let a = a0 + (a1 - a0) * t;
-        spine.push(Vec3::new(cx + radius * a.cos(), center_y + radius * a.sin(), z));
+        spine.push(Vec3::new(
+            cx + radius * a.cos(),
+            center_y + radius * a.sin(),
+            z,
+        ));
     }
     build_swept_profile(&spine, profile, true, 6.0)
 }
@@ -1659,7 +1694,10 @@ fn build_gas_mask_visor_geometry() -> (
     let clamp_profile = chamfered_rect_profile(0.009, 0.012, 0.0025);
     let led_profile = chamfered_rect_profile(0.005, 0.006, 0.0015);
 
-    for (side, led_bucket) in [(-1.0_f32, &mut left_led_parts), (1.0_f32, &mut right_led_parts)] {
+    for (side, led_bucket) in [
+        (-1.0_f32, &mut left_led_parts),
+        (1.0_f32, &mut right_led_parts),
+    ] {
         rubber_parts.push((
             build_gas_mask_eyepiece_arc(side, sep_x, center_y, 0.120, 0.018, &socket_profile, 20),
             Transform::IDENTITY,
@@ -1843,8 +1881,12 @@ mod tests {
         app.world_mut()
             .resource_mut::<NextState<SessionState>>()
             .set(SessionState::LockInSequence);
-        app.world_mut().resource_mut::<LifecycleProgress>().lock_in_progress = 0.0;
-        app.world_mut().resource_mut::<LifecycleProgress>().luminance_scale = 1.0;
+        app.world_mut()
+            .resource_mut::<LifecycleProgress>()
+            .lock_in_progress = 0.0;
+        app.world_mut()
+            .resource_mut::<LifecycleProgress>()
+            .luminance_scale = 1.0;
         app.update();
         app.update();
         let standby_emissive = app
@@ -1870,7 +1912,9 @@ mod tests {
         assert!((locked_emissive.blue - led0.locked_emissive.blue).abs() < 1e-3);
 
         // 3. Fades to pure OLED black when luminance_scale = 0.0 (SleepFadeOut)
-        app.world_mut().resource_mut::<LifecycleProgress>().luminance_scale = 0.0;
+        app.world_mut()
+            .resource_mut::<LifecycleProgress>()
+            .luminance_scale = 0.0;
         app.update();
         let black_emissive = app
             .world()
@@ -1946,9 +1990,15 @@ mod tests {
             assert_eq!(*tether.1, Visibility::Inherited);
             let meshes = app.world().resource::<Assets<Mesh>>();
             let mesh = meshes.get(&tether.0.mesh_handle).unwrap();
-            let pos = mesh.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().as_float3().unwrap();
+            let pos = mesh
+                .attribute(Mesh::ATTRIBUTE_POSITION)
+                .unwrap()
+                .as_float3()
+                .unwrap();
             let mid_ring = (ELASTIC_TETHER_RINGS / 2) * ELASTIC_TETHER_SIDES;
-            let sum_y: f32 = (0..ELASTIC_TETHER_SIDES).map(|s| pos[mid_ring + s][1]).sum();
+            let sum_y: f32 = (0..ELASTIC_TETHER_SIDES)
+                .map(|s| pos[mid_ring + s][1])
+                .sum();
             sum_y / ELASTIC_TETHER_SIDES as f32
         };
 
@@ -1971,9 +2021,15 @@ mod tests {
                 .unwrap();
             let meshes = app.world().resource::<Assets<Mesh>>();
             let mesh = meshes.get(&tether.mesh_handle).unwrap();
-            let pos = mesh.attribute(Mesh::ATTRIBUTE_POSITION).unwrap().as_float3().unwrap();
+            let pos = mesh
+                .attribute(Mesh::ATTRIBUTE_POSITION)
+                .unwrap()
+                .as_float3()
+                .unwrap();
             let mid_ring = (ELASTIC_TETHER_RINGS / 2) * ELASTIC_TETHER_SIDES;
-            let sum_y: f32 = (0..ELASTIC_TETHER_SIDES).map(|s| pos[mid_ring + s][1]).sum();
+            let sum_y: f32 = (0..ELASTIC_TETHER_SIDES)
+                .map(|s| pos[mid_ring + s][1])
+                .sum();
             sum_y / ELASTIC_TETHER_SIDES as f32
         };
         assert!(
@@ -2032,6 +2088,9 @@ mod tests {
                 }
             }
         }
-        assert!(total_verts > 500, "gas mask should have rich peripheral geometry");
+        assert!(
+            total_verts > 500,
+            "gas mask should have rich peripheral geometry"
+        );
     }
 }

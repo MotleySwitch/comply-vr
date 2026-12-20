@@ -3,17 +3,17 @@ mod cli;
 #[cfg(not(target_arch = "wasm32"))]
 use std::path::PathBuf;
 
-use bevy::asset::AssetPlugin;
 #[cfg(target_arch = "wasm32")]
 use bevy::asset::AssetMetaCheck;
+use bevy::asset::AssetPlugin;
 use bevy::log::{Level, LogPlugin};
 use bevy::prelude::*;
 use bevy::render::RenderPlugin;
 #[cfg(not(target_arch = "wasm32"))]
 use bevy::render::settings::{Backends, RenderCreation, WgpuSettings};
-use bevy::window::{PresentMode, WindowResolution};
 #[cfg(not(target_arch = "wasm32"))]
 use bevy::window::{MonitorSelection, WindowMode};
+use bevy::window::{PresentMode, WindowResolution};
 #[cfg(not(target_arch = "wasm32"))]
 use clap::Parser;
 use tracing::info;
@@ -498,7 +498,8 @@ fn apply_cli_audio_and_skip_intake_on_startup(
         return;
     }
 
-    if safety.photosensitivity_tier == PhotosensitivityTier::ExpandedHypno && !config.confirm_tier3 {
+    if safety.photosensitivity_tier == PhotosensitivityTier::ExpandedHypno && !config.confirm_tier3
+    {
         skip_intake.0 = false;
         consent.pending_boot_jump_to_sign_off = true;
         consent.pending_boot_notice = Some(
@@ -713,10 +714,8 @@ mod tests {
         );
 
         // 2. --skip-intake with existing --media -> emits LoadMediaCommand and boots into LockInSequence.
-        let test_dir = std::env::temp_dir().join(format!(
-            "comply_skip_intake_test_{}",
-            std::process::id()
-        ));
+        let test_dir =
+            std::env::temp_dir().join(format!("comply_skip_intake_test_{}", std::process::id()));
         let _ = std::fs::create_dir_all(&test_dir);
         let media_path = test_dir.join("track with spaces.mp3");
         std::fs::write(&media_path, b"audio").unwrap();

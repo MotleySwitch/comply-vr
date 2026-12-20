@@ -176,12 +176,7 @@ impl PseHistoryBuffers {
             rows_per_image: Some(PSE_HISTORY_GRID_SIZE),
         };
         for tex in [&tex0, &tex1] {
-            render_queue.write_texture(
-                tex.as_image_copy(),
-                &zeros,
-                layout,
-                size,
-            );
+            render_queue.write_texture(tex.as_image_copy(), &zeros, layout, size);
         }
 
         let view0 = tex0.create_view(&TextureViewDescriptor {
@@ -212,14 +207,15 @@ pub struct PseLimiterPlugin;
 
 impl Plugin for PseLimiterPlugin {
     fn build(&self, app: &mut App) {
-        let shader_handle = if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
-            Some(shaders.add(Shader::from_wgsl(
-                PSE_LIMITER_WGSL,
-                "assets/shaders/pse_limiter.wgsl",
-            )))
-        } else {
-            None
-        };
+        let shader_handle =
+            if let Some(mut shaders) = app.world_mut().get_resource_mut::<Assets<Shader>>() {
+                Some(shaders.add(Shader::from_wgsl(
+                    PSE_LIMITER_WGSL,
+                    "assets/shaders/pse_limiter.wgsl",
+                )))
+            } else {
+                None
+            };
 
         app.add_plugins((
             ExtractComponentPlugin::<PseLimiterSettings>::default(),
@@ -700,10 +696,11 @@ mod tests {
             })
         };
 
-        let history_pipeline =
-            make_pipeline("downsample_and_update_history", wgpu::TextureFormat::Rgba16Float);
-        let apply_pipeline =
-            make_pipeline("apply_pse_limiter", wgpu::TextureFormat::Rgba8Unorm);
+        let history_pipeline = make_pipeline(
+            "downsample_and_update_history",
+            wgpu::TextureFormat::Rgba16Float,
+        );
+        let apply_pipeline = make_pipeline("apply_pse_limiter", wgpu::TextureFormat::Rgba8Unorm);
 
         let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
             mag_filter: wgpu::FilterMode::Linear,
@@ -799,149 +796,150 @@ mod tests {
         }
 
         let mut read_idx = 0usize;
-        let run_frame = |is_white: bool, settings: PseLimiterSettings, read_idx: &mut usize| -> f32 {
-            let pixels = if is_white {
-                &white_pixels
-            } else {
-                &black_pixels
-            };
-            queue.write_texture(
-                scene_tex.as_image_copy(),
-                pixels,
-                wgpu::TexelCopyBufferLayout {
-                    offset: 0,
-                    bytes_per_row: Some(64 * 4),
-                    rows_per_image: Some(64),
-                },
-                scene_size,
-            );
-
-            let uniform_bytes: [u8; 16] = unsafe {
-                std::mem::transmute([
-                    settings.max_delta_per_frame,
-                    settings.ema_alpha,
-                    settings.bypass,
-                    settings.max_contrast_swing,
-                ])
-            };
-            queue.write_buffer(&uniform_buf, 0, &uniform_bytes);
-
-            let write_idx = 1 - *read_idx;
-            let bg_hist = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: None,
-                layout: &bind_group_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::TextureView(&scene_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::Sampler(&sampler),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::TextureView(&hist_views[*read_idx]),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 3,
-                        resource: uniform_buf.as_entire_binding(),
-                    },
-                ],
-            });
-            let bg_apply = device.create_bind_group(&wgpu::BindGroupDescriptor {
-                label: None,
-                layout: &bind_group_layout,
-                entries: &[
-                    wgpu::BindGroupEntry {
-                        binding: 0,
-                        resource: wgpu::BindingResource::TextureView(&scene_view),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 1,
-                        resource: wgpu::BindingResource::Sampler(&sampler),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 2,
-                        resource: wgpu::BindingResource::TextureView(&hist_views[write_idx]),
-                    },
-                    wgpu::BindGroupEntry {
-                        binding: 3,
-                        resource: uniform_buf.as_entire_binding(),
-                    },
-                ],
-            });
-
-            let mut encoder = device.create_command_encoder(&Default::default());
-            {
-                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                    label: Some("test_hist"),
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &hist_views[write_idx],
-                        depth_slice: None,
-                        resolve_target: None,
-                        ops: wgpu::Operations {
-                            load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
-                            store: wgpu::StoreOp::Store,
-                        },
-                    })],
-                    ..Default::default()
-                });
-                pass.set_pipeline(&history_pipeline);
-                pass.set_bind_group(0, &bg_hist, &[]);
-                pass.draw(0..3, 0..1);
-            }
-            {
-                let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
-                    label: Some("test_apply"),
-                    color_attachments: &[Some(wgpu::RenderPassColorAttachment {
-                        view: &output_view,
-                        depth_slice: None,
-                        resolve_target: None,
-                        ops: wgpu::Operations {
-                            load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
-                            store: wgpu::StoreOp::Store,
-                        },
-                    })],
-                    ..Default::default()
-                });
-                pass.set_pipeline(&apply_pipeline);
-                pass.set_bind_group(0, &bg_apply, &[]);
-                pass.draw(0..3, 0..1);
-            }
-            encoder.copy_texture_to_buffer(
-                output_tex.as_image_copy(),
-                wgpu::TexelCopyBufferInfo {
-                    buffer: &readback_buf,
-                    layout: wgpu::TexelCopyBufferLayout {
+        let run_frame =
+            |is_white: bool, settings: PseLimiterSettings, read_idx: &mut usize| -> f32 {
+                let pixels = if is_white {
+                    &white_pixels
+                } else {
+                    &black_pixels
+                };
+                queue.write_texture(
+                    scene_tex.as_image_copy(),
+                    pixels,
+                    wgpu::TexelCopyBufferLayout {
                         offset: 0,
                         bytes_per_row: Some(64 * 4),
                         rows_per_image: Some(64),
                     },
-                },
-                scene_size,
-            );
-            queue.submit(Some(encoder.finish()));
+                    scene_size,
+                );
 
-            let slice = readback_buf.slice(..);
-            let (tx, rx) = std::sync::mpsc::channel();
-            slice.map_async(wgpu::MapMode::Read, move |res| {
-                let _ = tx.send(res);
-            });
-            let _ = device.poll(wgpu::PollType::wait_indefinitely());
-            rx.recv().unwrap().unwrap();
+                let uniform_bytes: [u8; 16] = unsafe {
+                    std::mem::transmute([
+                        settings.max_delta_per_frame,
+                        settings.ema_alpha,
+                        settings.bypass,
+                        settings.max_contrast_swing,
+                    ])
+                };
+                queue.write_buffer(&uniform_buf, 0, &uniform_bytes);
 
-            let data = slice.get_mapped_range();
-            let center_offset = (32 * 64 + 32) * 4;
-            let r = data[center_offset] as f32 / 255.0;
-            let g = data[center_offset + 1] as f32 / 255.0;
-            let b = data[center_offset + 2] as f32 / 255.0;
-            drop(data);
-            readback_buf.unmap();
+                let write_idx = 1 - *read_idx;
+                let bg_hist = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: None,
+                    layout: &bind_group_layout,
+                    entries: &[
+                        wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: wgpu::BindingResource::TextureView(&scene_view),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 1,
+                            resource: wgpu::BindingResource::Sampler(&sampler),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 2,
+                            resource: wgpu::BindingResource::TextureView(&hist_views[*read_idx]),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 3,
+                            resource: uniform_buf.as_entire_binding(),
+                        },
+                    ],
+                });
+                let bg_apply = device.create_bind_group(&wgpu::BindGroupDescriptor {
+                    label: None,
+                    layout: &bind_group_layout,
+                    entries: &[
+                        wgpu::BindGroupEntry {
+                            binding: 0,
+                            resource: wgpu::BindingResource::TextureView(&scene_view),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 1,
+                            resource: wgpu::BindingResource::Sampler(&sampler),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 2,
+                            resource: wgpu::BindingResource::TextureView(&hist_views[write_idx]),
+                        },
+                        wgpu::BindGroupEntry {
+                            binding: 3,
+                            resource: uniform_buf.as_entire_binding(),
+                        },
+                    ],
+                });
 
-            *read_idx = write_idx;
-            0.2126 * r + 0.7152 * g + 0.0722 * b
-        };
+                let mut encoder = device.create_command_encoder(&Default::default());
+                {
+                    let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("test_hist"),
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: &hist_views[write_idx],
+                            depth_slice: None,
+                            resolve_target: None,
+                            ops: wgpu::Operations {
+                                load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                                store: wgpu::StoreOp::Store,
+                            },
+                        })],
+                        ..Default::default()
+                    });
+                    pass.set_pipeline(&history_pipeline);
+                    pass.set_bind_group(0, &bg_hist, &[]);
+                    pass.draw(0..3, 0..1);
+                }
+                {
+                    let mut pass = encoder.begin_render_pass(&wgpu::RenderPassDescriptor {
+                        label: Some("test_apply"),
+                        color_attachments: &[Some(wgpu::RenderPassColorAttachment {
+                            view: &output_view,
+                            depth_slice: None,
+                            resolve_target: None,
+                            ops: wgpu::Operations {
+                                load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                                store: wgpu::StoreOp::Store,
+                            },
+                        })],
+                        ..Default::default()
+                    });
+                    pass.set_pipeline(&apply_pipeline);
+                    pass.set_bind_group(0, &bg_apply, &[]);
+                    pass.draw(0..3, 0..1);
+                }
+                encoder.copy_texture_to_buffer(
+                    output_tex.as_image_copy(),
+                    wgpu::TexelCopyBufferInfo {
+                        buffer: &readback_buf,
+                        layout: wgpu::TexelCopyBufferLayout {
+                            offset: 0,
+                            bytes_per_row: Some(64 * 4),
+                            rows_per_image: Some(64),
+                        },
+                    },
+                    scene_size,
+                );
+                queue.submit(Some(encoder.finish()));
+
+                let slice = readback_buf.slice(..);
+                let (tx, rx) = std::sync::mpsc::channel();
+                slice.map_async(wgpu::MapMode::Read, move |res| {
+                    let _ = tx.send(res);
+                });
+                let _ = device.poll(wgpu::PollType::wait_indefinitely());
+                rx.recv().unwrap().unwrap();
+
+                let data = slice.get_mapped_range();
+                let center_offset = (32 * 64 + 32) * 4;
+                let r = data[center_offset] as f32 / 255.0;
+                let g = data[center_offset + 1] as f32 / 255.0;
+                let b = data[center_offset + 2] as f32 / 255.0;
+                drop(data);
+                readback_buf.unmap();
+
+                *read_idx = write_idx;
+                0.2126 * r + 0.7152 * g + 0.0722 * b
+            };
 
         // 1. Run 32 frames of 15 Hz black/white strobe at 60 Hz (flips every 2 frames) under StrictSafe.
         let strict_cfg = SafetyConfig {

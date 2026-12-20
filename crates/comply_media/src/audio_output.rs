@@ -339,19 +339,26 @@ impl AudioOutputProcessor {
                         let (out_l, out_r) = if self.muffle_cutoff_smooth >= 17_500.0 {
                             self.muffle_lp_l = raw_l;
                             self.muffle_lp_r = raw_r;
-                            (raw_l * self.comfort_duck_smooth, raw_r * self.comfort_duck_smooth)
+                            (
+                                raw_l * self.comfort_duck_smooth,
+                                raw_r * self.comfort_duck_smooth,
+                            )
                         } else {
                             let lp_alpha = (1.0
-                                - (-std::f32::consts::TAU * self.muffle_cutoff_smooth / sample_rate)
+                                - (-std::f32::consts::TAU * self.muffle_cutoff_smooth
+                                    / sample_rate)
                                     .exp())
                             .clamp(0.001, 1.0);
                             self.muffle_lp_l += (raw_l - self.muffle_lp_l) * lp_alpha;
                             self.muffle_lp_r += (raw_r - self.muffle_lp_r) * lp_alpha;
-                            let muffle_t =
-                                ((18_000.0 - self.muffle_cutoff_smooth) / (18_000.0 - 260.0))
-                                    .clamp(0.0, 1.0);
+                            let muffle_t = ((18_000.0 - self.muffle_cutoff_smooth)
+                                / (18_000.0 - 260.0))
+                                .clamp(0.0, 1.0);
                             let clarity_mul = (1.0 - 0.25 * muffle_t) * self.comfort_duck_smooth;
-                            (self.muffle_lp_l * clarity_mul, self.muffle_lp_r * clarity_mul)
+                            (
+                                self.muffle_lp_l * clarity_mul,
+                                self.muffle_lp_r * clarity_mul,
+                            )
                         };
                         frame[0] = out_l;
                         frame[1] = out_r;
@@ -468,10 +475,10 @@ impl AudioOutputProcessor {
                         self.aux_gain = 0.0;
                     }
                     // Strictly bound combined primary + aux output to the master safety volume cap.
-                    out_frame[0] =
-                        (out_frame[0] + aux_frame[0] * self.aux_gain).clamp(-master_cap, master_cap);
-                    out_frame[1] =
-                        (out_frame[1] + aux_frame[1] * self.aux_gain).clamp(-master_cap, master_cap);
+                    out_frame[0] = (out_frame[0] + aux_frame[0] * self.aux_gain)
+                        .clamp(-master_cap, master_cap);
+                    out_frame[1] = (out_frame[1] + aux_frame[1] * self.aux_gain)
+                        .clamp(-master_cap, master_cap);
                 }
             }
         }
@@ -521,8 +528,8 @@ impl AudioOutputProcessor {
         match mode {
             AudioTargetMode::Playing => {
                 let target_gain = self.clock.effective_target_gain();
-                self.ramp_step_per_frame = ((target_gain - self.current_gain).abs() / fade_frames)
-                    .max(1.0 / fade_frames);
+                self.ramp_step_per_frame =
+                    ((target_gain - self.current_gain).abs() / fade_frames).max(1.0 / fade_frames);
                 self.phase = ProcessorPhase::Playing;
                 self.clock.set_state(PlaybackState::Playing);
             }
@@ -860,8 +867,14 @@ mod tests {
 
         let last_l = buf[buf.len() - 2];
         let last_r = buf[buf.len() - 1];
-        assert!((last_l - 0.80).abs() < 1e-3, "expected capped gain 0.80, got {last_l}");
-        assert!((last_r + 0.40).abs() < 1e-3, "expected stereo ratio preserved, got {last_r}");
+        assert!(
+            (last_l - 0.80).abs() < 1e-3,
+            "expected capped gain 0.80, got {last_l}"
+        );
+        assert!(
+            (last_r + 0.40).abs() < 1e-3,
+            "expected stereo ratio preserved, got {last_r}"
+        );
         assert!(tap_cons.occupied_len() >= 4800 * 2);
 
         // Trigger 150ms emergency safety fade -> 7200 frames at 48 kHz.
@@ -871,7 +884,10 @@ mod tests {
 
         // Verify monotonic smooth decay (no sudden jump/pop) ending at exact silence.
         let mid_l = fade_buf[(3600 * 2) as usize];
-        assert!(mid_l > 0.30 && mid_l < 0.50, "expected smooth mid-ramp ~0.40, got {mid_l}");
+        assert!(
+            mid_l > 0.30 && mid_l < 0.50,
+            "expected smooth mid-ramp ~0.40, got {mid_l}"
+        );
         assert_eq!(fade_buf[fade_buf.len() - 2], 0.0);
         assert_eq!(fade_buf[fade_buf.len() - 1], 0.0);
         assert_eq!(clock.state(), PlaybackState::Stopped);
@@ -901,10 +917,7 @@ mod tests {
         // Open pass-through at 18 kHz.
         let mut open_buf = vec![0.0_f32; 4800 * 2];
         processor.render_stereo_48k(&mut open_buf);
-        let open_rms = (open_buf[2400..]
-            .iter()
-            .map(|v| v * v)
-            .sum::<f32>()
+        let open_rms = (open_buf[2400..].iter().map(|v| v * v).sum::<f32>()
             / (open_buf.len() - 2400) as f32)
             .sqrt();
 
@@ -912,10 +925,7 @@ mod tests {
         control.set_muffle_cutoff_hz(450.0);
         let mut muffle_buf = vec![0.0_f32; 9600 * 2];
         processor.render_stereo_48k(&mut muffle_buf);
-        let muffled_rms = (muffle_buf[9600..]
-            .iter()
-            .map(|v| v * v)
-            .sum::<f32>()
+        let muffled_rms = (muffle_buf[9600..].iter().map(|v| v * v).sum::<f32>()
             / (muffle_buf.len() - 9600) as f32)
             .sqrt();
 
@@ -930,10 +940,7 @@ mod tests {
         assert!((control.comfort_duck_gain() - 0.251_188_64).abs() < 1e-5);
         let mut painful_buf = vec![0.0_f32; 9600 * 2];
         processor.render_stereo_48k(&mut painful_buf);
-        let painful_rms = (painful_buf[9600..]
-            .iter()
-            .map(|v| v * v)
-            .sum::<f32>()
+        let painful_rms = (painful_buf[9600..].iter().map(|v| v * v).sum::<f32>()
             / (painful_buf.len() - 9600) as f32)
             .sqrt();
         assert!(

@@ -6,9 +6,9 @@ use std::path::PathBuf;
 #[cfg(not(target_arch = "wasm32"))]
 use std::process::{Child, ChildStdout, Command, Stdio};
 #[cfg(not(target_arch = "wasm32"))]
-use std::sync::mpsc;
-#[cfg(not(target_arch = "wasm32"))]
 use std::sync::atomic::{AtomicBool, Ordering};
+#[cfg(not(target_arch = "wasm32"))]
+use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 #[cfg(not(target_arch = "wasm32"))]
 use std::thread::{self, JoinHandle};
@@ -25,9 +25,9 @@ use tracing::{error, info, warn};
 use crate::audio_output::AudioCallbackControl;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::audio_output::PLAY_FADE_IN_MS;
+use crate::clock::MediaClock;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::clock::{INTERNAL_CHANNELS, INTERNAL_SAMPLE_RATE, PlaybackState};
-use crate::clock::MediaClock;
 #[cfg(not(target_arch = "wasm32"))]
 use crate::decoder::PCM_RING_CAPACITY_SAMPLES;
 use crate::video_frame::BoundedVideoFrameQueue;
@@ -133,12 +133,7 @@ impl VideoDecoderWorker {
         clock: MediaClock,
         control: Arc<AudioCallbackControl>,
     ) -> Self {
-        Self::spawn_with_backend(
-            video_queue,
-            clock,
-            control,
-            VideoBackendPreference::Auto,
-        )
+        Self::spawn_with_backend(video_queue, clock, control, VideoBackendPreference::Auto)
     }
 
     pub fn spawn_with_backend(
@@ -213,7 +208,9 @@ impl VideoDecoderWorker {
                         );
                     }
                 }
-                VideoDecoderCommand::Stop { generation } if generation == self.clock.generation() => {
+                VideoDecoderCommand::Stop { generation }
+                    if generation == self.clock.generation() =>
+                {
                     self.video_queue.flush();
                     self.clock.set_decoder_eof(false);
                 }
@@ -303,7 +300,9 @@ fn video_decoder_loop(
         }
     };
 
-    let open_session = |path: &Path, generation: u64| -> Result<(ActiveVideoSession, &'static str), String> {
+    let open_session = |path: &Path,
+                        generation: u64|
+     -> Result<(ActiveVideoSession, &'static str), String> {
         let try_ffmpeg = || -> Result<(ActiveVideoSession, &'static str), String> {
             #[cfg(feature = "video-ffmpeg")]
             {
@@ -527,13 +526,9 @@ fn video_decoder_loop(
                         }
                         #[cfg(all(target_os = "windows", feature = "video-windows-mf"))]
                         Some(ActiveVideoSession::WindowsMf(mut media)) => {
-                            if let Err(err) = media.seek(
-                                target_secs,
-                                generation,
-                                &clock,
-                                &control,
-                                &video_queue,
-                            ) {
+                            if let Err(err) =
+                                media.seek(target_secs, generation, &clock, &control, &video_queue)
+                            {
                                 warn!(target: "comply::media", error = %err, "Media Foundation seek failed");
                             }
                             active = Some(ActiveVideoSession::WindowsMf(media));
@@ -672,21 +667,21 @@ mod ffmpeg_backend {
         )
         .map_err(|err| format!("Failed to create NV12 swscale context: {err}"))?;
 
-        let (audio_stream_idx, audio_decoder, audio_rate) =
-            if let Some(audio_stream) = ictx.streams().best(MediaType::Audio) {
-                let idx = audio_stream.index();
-                let actx =
-                    ffmpeg::codec::context::Context::from_parameters(audio_stream.parameters())
-                        .map_err(|err| format!("Failed to create audio codec context: {err}"))?;
-                let dec = actx
-                    .decoder()
-                    .audio()
-                    .map_err(|err| format!("Failed to open video audio decoder: {err}"))?;
-                let rate = dec.rate().max(1);
-                (Some(idx), Some(dec), rate)
-            } else {
-                (None, None, INTERNAL_SAMPLE_RATE)
-            };
+        let (audio_stream_idx, audio_decoder, audio_rate) = if let Some(audio_stream) =
+            ictx.streams().best(MediaType::Audio)
+        {
+            let idx = audio_stream.index();
+            let actx = ffmpeg::codec::context::Context::from_parameters(audio_stream.parameters())
+                .map_err(|err| format!("Failed to create audio codec context: {err}"))?;
+            let dec = actx
+                .decoder()
+                .audio()
+                .map_err(|err| format!("Failed to open video audio decoder: {err}"))?;
+            let rate = dec.rate().max(1);
+            (Some(idx), Some(dec), rate)
+        } else {
+            (None, None, INTERNAL_SAMPLE_RATE)
+        };
 
         let (pcm_producer, pcm_consumer) = HeapRb::<f32>::new(PCM_RING_CAPACITY_SAMPLES).split();
         video_queue.flush();
@@ -734,10 +729,7 @@ mod ffmpeg_backend {
     ) -> Result<(), String> {
         let clamped = target_secs.max(0.0);
         let ts = (clamped * ffmpeg::ffi::AV_TIME_BASE as f64) as i64;
-        media
-            .ictx
-            .seek(ts, ..ts)
-            .map_err(|err| format!("{err}"))?;
+        media.ictx.seek(ts, ..ts).map_err(|err| format!("{err}"))?;
 
         media.video_decoder.flush();
         if let Some(ad) = media.audio_decoder.as_mut() {
@@ -1283,7 +1275,8 @@ mod cli_backend {
             .take()
             .ok_or_else(|| "Failed to capture ffmpeg video stdout pipe".to_string())?;
 
-        let (mut pcm_producer, pcm_consumer) = HeapRb::<f32>::new(PCM_RING_CAPACITY_SAMPLES).split();
+        let (mut pcm_producer, pcm_consumer) =
+            HeapRb::<f32>::new(PCM_RING_CAPACITY_SAMPLES).split();
         video_queue.flush();
         clock.set_duration_secs(info.duration_secs);
         clock.set_position_secs(start_secs);
@@ -1312,7 +1305,8 @@ mod cli_backend {
                     acmd.arg("-i")
                         .arg(&path_bg)
                         .args([
-                            "-vn", "-sn", "-dn", "-f", "f32le", "-ac", "2", "-ar", "48000", "pipe:1",
+                            "-vn", "-sn", "-dn", "-f", "f32le", "-ac", "2", "-ar", "48000",
+                            "pipe:1",
                         ])
                         .stdin(Stdio::null())
                         .stdout(Stdio::piped())
@@ -1400,7 +1394,9 @@ mod cli_backend {
                             break;
                         }
                         let to_push = match max_samples {
-                            Some(limit) => (limit - pushed_total).min(silence.len() as u64) as usize,
+                            Some(limit) => {
+                                (limit - pushed_total).min(silence.len() as u64) as usize
+                            }
                             None => silence.len(),
                         };
                         let pushed = pcm_producer.push_slice(&silence[..to_push]);
@@ -1560,11 +1556,8 @@ mod tests {
         let mut processor =
             AudioOutputProcessor::new(dummy_cons, tap_prod, clock.clone(), Arc::clone(&control));
 
-        let worker = VideoDecoderWorker::spawn(
-            video_queue.clone(),
-            clock.clone(),
-            Arc::clone(&control),
-        );
+        let worker =
+            VideoDecoderWorker::spawn(video_queue.clone(), clock.clone(), Arc::clone(&control));
 
         let gen_id = clock.bump_generation();
         worker.send(VideoDecoderCommand::Load {
@@ -1635,6 +1628,9 @@ mod tests {
             }
             std::thread::sleep(Duration::from_millis(20));
         }
-        assert!(got_seeked_frame, "expected seeked NV12 frame after seek to 0.50s");
+        assert!(
+            got_seeked_frame,
+            "expected seeked NV12 frame after seek to 0.50s"
+        );
     }
 }

@@ -24,17 +24,17 @@ use bevy::state::state::{NextState, OnEnter, State};
 use bevy::time::Time;
 use tracing::{info, warn};
 
-pub use comply_safety::ComplySet;
-use comply_dsp::MicBreathSyncConfig;
-use comply_media::{MediaClock, MediaPlaybackEndedEvent, MediaTransportCommand, STOP_FADE_OUT_MS};
-use comply_safety::{
-    EmergencyEjectEvent, EndBehavior, ProfileBootState, SafetyConfig, SafewordInputState,
-    SessionDefaults,
-};
 pub use cognitive_overload::{
     COGNITIVE_OVERLOAD_DEFAULT_IMPRINT_SECS, COGNITIVE_OVERLOAD_MAX_DUAL_MANTRA_ALPHA,
     COGNITIVE_OVERLOAD_MAX_IMPRINT_SECS, COGNITIVE_OVERLOAD_MAX_STEREO_ALPHA,
     COGNITIVE_OVERLOAD_MIN_IMPRINT_SECS, CognitiveOverloadState,
+};
+use comply_dsp::MicBreathSyncConfig;
+use comply_media::{MediaClock, MediaPlaybackEndedEvent, MediaTransportCommand, STOP_FADE_OUT_MS};
+pub use comply_safety::ComplySet;
+use comply_safety::{
+    EmergencyEjectEvent, EndBehavior, ProfileBootState, SafetyConfig, SafewordInputState,
+    SessionDefaults,
 };
 pub use elastic_restraint::{
     ELASTIC_STRETCH_SFX_COOLDOWN_SECS, ElasticHandState, ElasticRestraintState,
@@ -54,14 +54,14 @@ pub use focus_lock::{
     FOCUS_LOCK_SWEEP_SECS, FocusLockMilestoneEvent, ForcedFocusLockState,
 };
 pub use fractionation::{
-    FRACTIONATION_DEPTH_FLOOR_STEP, FRACTIONATION_MAX_DEPTH_FLOOR,
-    FRACTIONATION_MAX_INWARD_PULL_M, FRACTIONATION_MAX_OUTWARD_PULL_M, FractionationDropEvent,
-    FractionationPhase, FractionationState,
+    FRACTIONATION_DEPTH_FLOOR_STEP, FRACTIONATION_MAX_DEPTH_FLOOR, FRACTIONATION_MAX_INWARD_PULL_M,
+    FRACTIONATION_MAX_OUTWARD_PULL_M, FractionationDropEvent, FractionationPhase,
+    FractionationState,
 };
 pub use gaze_capture::{GazeCaptureState, GazeZone};
 pub use gaze_punishment::{
-    GAZE_PUNISHMENT_GRACE_SECS, GAZE_PUNISHMENT_MEDIA_PAUSE_SECS,
-    GAZE_PUNISHMENT_MUFFLE_CLOSED_HZ, GAZE_PUNISHMENT_MUFFLE_OPEN_HZ, GAZE_PUNISHMENT_OFF_AXIS_DEG,
+    GAZE_PUNISHMENT_GRACE_SECS, GAZE_PUNISHMENT_MEDIA_PAUSE_SECS, GAZE_PUNISHMENT_MUFFLE_CLOSED_HZ,
+    GAZE_PUNISHMENT_MUFFLE_OPEN_HZ, GAZE_PUNISHMENT_OFF_AXIS_DEG,
     GAZE_PUNISHMENT_PAINFUL_COMFORT_DUCK_MIN_GAIN, GAZE_PUNISHMENT_PAINFUL_GRACE_SECS,
     GAZE_PUNISHMENT_PAINFUL_MEDIA_PAUSE_SECS, GAZE_PUNISHMENT_PAINFUL_MUFFLE_CLOSED_HZ,
     GAZE_PUNISHMENT_PAINFUL_OFF_AXIS_DEG, GAZE_PUNISHMENT_PAINFUL_RAMP_END_SECS,
@@ -456,7 +456,9 @@ fn sync_mic_breath_session_gate(
     mut mic_cfg: Option<ResMut<MicBreathSyncConfig>>,
 ) {
     let desired = *state.get() == SessionState::ConditioningActive && !safety.emergency_triggered;
-    if mic_cfg.as_deref().is_some_and(|c| c.session_active != desired)
+    if mic_cfg
+        .as_deref()
+        .is_some_and(|c| c.session_active != desired)
         && let Some(cfg) = mic_cfg.as_deref_mut()
     {
         cfg.session_active = desired;
@@ -528,9 +530,7 @@ fn on_enter_intake_lobby(
     }
 }
 
-fn pause_media_on_pause_overlay(
-    mut transport: Option<MessageWriter<MediaTransportCommand>>,
-) {
+fn pause_media_on_pause_overlay(mut transport: Option<MessageWriter<MediaTransportCommand>>) {
     if let Some(writer) = transport.as_mut() {
         writer.write(MediaTransportCommand::Pause);
     }
@@ -841,7 +841,12 @@ mod tests {
                 100,
             )))
             .add_message::<MediaPlaybackEndedEvent>()
-            .add_plugins((TimePlugin, StatesPlugin, ComplySafetyPlugin, ComplyDirectorPlugin));
+            .add_plugins((
+                TimePlugin,
+                StatesPlugin,
+                ComplySafetyPlugin,
+                ComplyDirectorPlugin,
+            ));
         app
     }
 
@@ -872,8 +877,9 @@ mod tests {
             SessionState::IntakeLobby
         );
 
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::ConditioningActive));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::ConditioningActive,
+        ));
         app.update();
         app.update();
         assert_eq!(
@@ -890,8 +896,9 @@ mod tests {
             SessionState::LockInSequence
         );
 
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::ConditioningActive));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::ConditioningActive,
+        ));
         app.update();
         app.update();
         assert_eq!(
@@ -940,7 +947,9 @@ mod tests {
     fn lock_in_sequence_can_be_skipped_and_completes_aftercare_or_sleep_fade() {
         // 1. Aftercare flow: IntakeLobby -> LockIn (skipped) -> Conditioning -> MediaEnded -> Awakening -> AftercareRoom -> IntakeLobby
         let mut app = test_app();
-        app.world_mut().resource_mut::<AwakeningConfig>().duration_secs = 0.5;
+        app.world_mut()
+            .resource_mut::<AwakeningConfig>()
+            .duration_secs = 0.5;
         app.update();
         app.update();
 
@@ -963,7 +972,9 @@ mod tests {
         );
 
         // Media finishes under EndBehavior::Aftercare -> enters AwakeningSequence -> AftercareRoom.
-        app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::Aftercare;
+        app.world_mut()
+            .resource_mut::<SessionDefaults>()
+            .end_behavior = EndBehavior::Aftercare;
         app.world_mut().write_message(MediaPlaybackEndedEvent);
         app.update();
         app.update();
@@ -991,8 +1002,12 @@ mod tests {
         );
 
         // 2. SleepFade flow: Conditioning -> MediaEnded -> SleepFadeOut -> OLED black low-power idle
-        app.world_mut().resource_mut::<SleepFadeConfig>().post_media_fade_secs = 0.5;
-        app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::SleepFade;
+        app.world_mut()
+            .resource_mut::<SleepFadeConfig>()
+            .post_media_fade_secs = 0.5;
+        app.world_mut()
+            .resource_mut::<SessionDefaults>()
+            .end_behavior = EndBehavior::SleepFade;
         app.world_mut()
             .resource_mut::<NextState<SessionState>>()
             .set(SessionState::ConditioningActive);
@@ -1240,15 +1255,22 @@ mod tests {
             .resource_mut::<bevy::ecs::message::Messages<MediaTransportCommand>>()
             .drain()
             .collect();
-        assert!(!play_msgs
-            .iter()
-            .any(|m| matches!(m, MediaTransportCommand::Play)));
+        assert!(
+            !play_msgs
+                .iter()
+                .any(|m| matches!(m, MediaTransportCommand::Play))
+        );
 
         // Advance time with MediaClock Stopped -> fallback mantras cycle continuously & no SleepFade pre-fade occurs.
         let mut seen_phrases = std::collections::HashSet::new();
         for _ in 0..120 {
             app.update();
-            if let Some(txt) = app.world().resource::<ActiveSidecarState>().active_text.as_deref() {
+            if let Some(txt) = app
+                .world()
+                .resource::<ActiveSidecarState>()
+                .active_text
+                .as_deref()
+            {
                 seen_phrases.insert(txt.to_string());
             }
         }
@@ -1267,16 +1289,18 @@ mod tests {
         );
 
         // Pause -> Begin Aftercare Awakening (PausedSafeOverlay -> AwakeningSequence).
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::PausedSafeOverlay));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::PausedSafeOverlay,
+        ));
         app.update();
         app.update();
         assert_eq!(
             *app.world().resource::<State<SessionState>>().get(),
             SessionState::PausedSafeOverlay
         );
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::AwakeningSequence));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::AwakeningSequence,
+        ));
         app.update();
         app.update();
         assert_eq!(

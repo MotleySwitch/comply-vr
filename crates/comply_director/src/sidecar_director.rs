@@ -340,7 +340,12 @@ fn reconstruct_snapshot(
                 (None, style, 0.0, DEFAULT_TEXT_HOLD_SECS as f32)
             }
         } else {
-            (None, MantraTextStyle::SoftDrift, 0.0, DEFAULT_TEXT_HOLD_SECS as f32)
+            (
+                None,
+                MantraTextStyle::SoftDrift,
+                0.0,
+                DEFAULT_TEXT_HOLD_SECS as f32,
+            )
         };
 
     let clamped_ambient_hum_gain = timeline.defaults.ambient_hum_gain.map(|g| {
@@ -392,13 +397,29 @@ fn clamp_visor_distance(raw: f32) -> f32 {
 
 fn sanitize_rgb(rgb: [f32; 3]) -> [f32; 3] {
     [
-        if rgb[0].is_finite() { rgb[0].clamp(0.0, 1.0) } else { 0.0 },
-        if rgb[1].is_finite() { rgb[1].clamp(0.0, 1.0) } else { 0.0 },
-        if rgb[2].is_finite() { rgb[2].clamp(0.0, 1.0) } else { 0.0 },
+        if rgb[0].is_finite() {
+            rgb[0].clamp(0.0, 1.0)
+        } else {
+            0.0
+        },
+        if rgb[1].is_finite() {
+            rgb[1].clamp(0.0, 1.0)
+        } else {
+            0.0
+        },
+        if rgb[2].is_finite() {
+            rgb[2].clamp(0.0, 1.0)
+        } else {
+            0.0
+        },
     ]
 }
 
-fn step_color_towards(current: Option<[f32; 3]>, target: Option<[f32; 3]>, max_delta: f32) -> Option<[f32; 3]> {
+fn step_color_towards(
+    current: Option<[f32; 3]>,
+    target: Option<[f32; 3]>,
+    max_delta: f32,
+) -> Option<[f32; 3]> {
     match (current, target) {
         (_, None) => None,
         (None, Some(t)) => Some(t),
@@ -595,7 +616,8 @@ pub(crate) fn update_sidecar_director(
                 state.clamped_visor_distance_m = snapshot.clamped_visor_distance_m;
                 state.applied_visual_signature = Some(desired_sig);
                 state.time_since_visual_transition_secs = 0.0;
-                state.visual_transitions_applied = state.visual_transitions_applied.saturating_add(1);
+                state.visual_transitions_applied =
+                    state.visual_transitions_applied.saturating_add(1);
             } else {
                 // Anti-strobe dwell limiter: suppress rapid 20 Hz visual flips until dwell elapses.
                 state.visual_transitions_suppressed =
@@ -611,10 +633,16 @@ pub(crate) fn update_sidecar_director(
 
         // Smoothly slew colors bounded by active PSE temporal luminance delta cap.
         let max_color_step = safety.pse_limiter_profile().max_luminance_delta_per_sec * dt;
-        state.primary_color =
-            step_color_towards(state.primary_color, state.target_primary_color, max_color_step);
-        state.accent_color =
-            step_color_towards(state.accent_color, state.target_accent_color, max_color_step);
+        state.primary_color = step_color_towards(
+            state.primary_color,
+            state.target_primary_color,
+            max_color_step,
+        );
+        state.accent_color = step_color_towards(
+            state.accent_color,
+            state.target_accent_color,
+            max_color_step,
+        );
     }
 
     state.last_pts_secs = Some(pts_secs);
@@ -665,7 +693,9 @@ mod tests {
     fn setup_conditioning_app(timeline: CueTimeline) -> App {
         let mut app = App::new();
         app.insert_resource(ProfilePath(None))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                50,
+            )))
             .add_plugins((
                 bevy::time::TimePlugin,
                 StatesPlugin,
@@ -682,8 +712,9 @@ mod tests {
             .write_message(RequestSessionTransition::to(SessionState::LockInSequence));
         app.update();
         app.update();
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::ConditioningActive));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::ConditioningActive,
+        ));
         app.update();
         app.update();
         app
@@ -787,10 +818,22 @@ haptic_pulse = { intensity = 0.4, duration_ms = 250 }
                 time_sec: (i as f64) * 0.05,
                 end_time_sec: Some((i as f64 + 1.0) * 0.05),
                 phase: Some("strobe_attack".to_string()),
-                text: Some(if white { "FLASH A".to_string() } else { "FLASH B".to_string() }),
+                text: Some(if white {
+                    "FLASH A".to_string()
+                } else {
+                    "FLASH B".to_string()
+                }),
                 text_style: Some(MantraTextStyle::RhythmicPulse),
-                primary_color: Some(if white { [1.0, 1.0, 1.0] } else { [0.0, 0.0, 0.0] }),
-                accent_color: Some(if white { [1.0, 0.0, 0.0] } else { [0.0, 0.0, 1.0] }),
+                primary_color: Some(if white {
+                    [1.0, 1.0, 1.0]
+                } else {
+                    [0.0, 0.0, 0.0]
+                }),
+                accent_color: Some(if white {
+                    [1.0, 0.0, 0.0]
+                } else {
+                    [0.0, 0.0, 1.0]
+                }),
                 spiral_speed: Some(999.0),
                 vignette_strength: Some(10.0),
                 visor_distance_m: Some(0.05),
@@ -878,7 +921,9 @@ haptic_pulse = { intensity = 0.4, duration_ms = 250 }
             bank.preset = MantraBankPreset::DeepFocus;
             bank.style = MantraTextStyle::RhythmicPulse;
         }
-        app.world().resource::<MediaClock>().set_state(PlaybackState::Playing);
+        app.world()
+            .resource::<MediaClock>()
+            .set_state(PlaybackState::Playing);
         app.world().resource::<MediaClock>().set_position_secs(1.0);
         app.update();
 

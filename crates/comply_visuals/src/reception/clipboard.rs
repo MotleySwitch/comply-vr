@@ -217,7 +217,11 @@ pub fn spawn_reception_clipboard(
         ..Default::default()
     });
     let paper_pad_mesh = build_beveled_cuboid(
-        Vec3::new(CLIPBOARD_SHEET_WIDTH_M + 0.006, CLIPBOARD_SHEET_HEIGHT_M + 0.006, 0.004),
+        Vec3::new(
+            CLIPBOARD_SHEET_WIDTH_M + 0.006,
+            CLIPBOARD_SHEET_HEIGHT_M + 0.006,
+            0.004,
+        ),
         0.0015,
     );
     commands.spawn((
@@ -335,7 +339,9 @@ pub fn update_reception_clipboard(
     }
 
     let snap = snapshot.as_deref().copied().unwrap_or_default();
-    let is_openxr = backend.as_deref().is_some_and(|b| *b == XrBackendMode::OpenXr);
+    let is_openxr = backend
+        .as_deref()
+        .is_some_and(|b| *b == XrBackendMode::OpenXr);
     let armrest_countdown_active = armrest_cal
         .as_deref()
         .is_some_and(|a| a.countdown_secs.is_some());
@@ -367,9 +373,9 @@ pub fn update_reception_clipboard(
             };
 
             if let Some((hand, hand_pose)) = candidate {
-                let near_clipboard = (hand_pose.translation - clipboard_state.current_pose.translation)
-                    .length()
-                    <= CLIPBOARD_GRAB_PROXIMITY_M;
+                let near_clipboard =
+                    (hand_pose.translation - clipboard_state.current_pose.translation).length()
+                        <= CLIPBOARD_GRAB_PROXIMITY_M;
                 let laser_on_clipboard = pointer
                     .as_deref()
                     .is_some_and(|p| p.hit_uv.is_some() && p.active_hand == hand);
@@ -388,7 +394,9 @@ pub fn update_reception_clipboard(
                 HandSide::Right => snap.right,
             };
             if ctrl.grip_pressed && ctrl.tracked {
-                let target = ctrl.world_pose.mul_transform(clipboard_state.grab_local_offset);
+                let target = ctrl
+                    .world_pose
+                    .mul_transform(clipboard_state.grab_local_offset);
                 let alpha = if dt > 0.0 {
                     (1.0 - (-dt / 0.045).exp()).clamp(0.15, 1.0)
                 } else {
@@ -461,7 +469,9 @@ mod tests {
     fn clipboard_test_app() -> App {
         let mut app = App::new();
         app.insert_resource(XrBackendMode::OpenXr)
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                50,
+            )))
             .init_resource::<XrInputSnapshot>()
             .init_resource::<VrUiPointerState>()
             .init_resource::<ArmrestCalibrationState>()
@@ -488,7 +498,13 @@ mod tests {
 
         // Initial desk edge pose.
         assert!(
-            app.world().entity(root).get::<Transform>().unwrap().translation.z < -1.1
+            app.world()
+                .entity(root)
+                .get::<Transform>()
+                .unwrap()
+                .translation
+                .z
+                < -1.1
         );
 
         // Advance > 0.65s -> arrives cleanly at close-range tilted reading pose (~0.68m, +20° up normal).
@@ -529,7 +545,12 @@ mod tests {
             snap.right.set_grip(1.0);
         }
         app.update();
-        assert_eq!(app.world().resource::<ReceptionClipboardState>().grabbed_hand, None);
+        assert_eq!(
+            app.world()
+                .resource::<ReceptionClipboardState>()
+                .grabbed_hand,
+            None
+        );
 
         // Release both grips.
         {
@@ -547,7 +568,9 @@ mod tests {
         }
         app.update();
         assert_eq!(
-            app.world().resource::<ReceptionClipboardState>().grabbed_hand,
+            app.world()
+                .resource::<ReceptionClipboardState>()
+                .grabbed_hand,
             Some(HandSide::Left)
         );
 
@@ -558,7 +581,12 @@ mod tests {
         for _ in 0..8 {
             app.update();
         }
-        let moved = app.world().entity(root).get::<Transform>().unwrap().translation;
+        let moved = app
+            .world()
+            .entity(root)
+            .get::<Transform>()
+            .unwrap()
+            .translation;
         assert!(
             moved.x < -0.05 && moved.z > -0.64,
             "clipboard must follow grabbed hand pose smoothly: {moved:?}"
@@ -570,7 +598,12 @@ mod tests {
             .left
             .set_grip(0.0);
         app.update();
-        assert_eq!(app.world().resource::<ReceptionClipboardState>().grabbed_hand, None);
+        assert_eq!(
+            app.world()
+                .resource::<ReceptionClipboardState>()
+                .grabbed_hand,
+            None
+        );
         assert!(
             app.world()
                 .resource::<ReceptionClipboardState>()
@@ -583,7 +616,12 @@ mod tests {
             .resource_mut::<Messages<CalibratePostureEvent>>()
             .write(CalibratePostureEvent::default());
         app.update();
-        let recentered = app.world().entity(root).get::<Transform>().unwrap().translation;
+        let recentered = app
+            .world()
+            .entity(root)
+            .get::<Transform>()
+            .unwrap()
+            .translation;
         assert!((recentered - CLIPBOARD_REST_POS).length() < 1e-4);
 
         // 5. During Step 4 armrest countdown, single-hand grip must NOT hijack clipboard.
@@ -595,6 +633,11 @@ mod tests {
             .left
             .set_grip(1.0);
         app.update();
-        assert_eq!(app.world().resource::<ReceptionClipboardState>().grabbed_hand, None);
+        assert_eq!(
+            app.world()
+                .resource::<ReceptionClipboardState>()
+                .grabbed_hand,
+            None
+        );
     }
 }

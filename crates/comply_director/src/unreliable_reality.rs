@@ -329,13 +329,22 @@ impl UnreliableRealityState {
     pub fn revisionist_mantra_pair(env_id: &str, index: usize) -> (&'static str, &'static str) {
         let pairs: &[(&str, &str)] = match env_id {
             ENV_DOLLHOUSE_SALON => &[
-                ("SOFT PINK SURROUNDS YOU", "YOUR FAVORITE COLOR WAS ALWAYS PINK"),
+                (
+                    "SOFT PINK SURROUNDS YOU",
+                    "YOUR FAVORITE COLOR WAS ALWAYS PINK",
+                ),
                 ("LET HEAVY THOUGHTS FADE", "YOU NEVER LIKED HEAVY THOUGHTS"),
-                ("RELAXING INTO PRETTY BLISS", "YOU ALWAYS WANTED TO BE THIS LIGHT"),
+                (
+                    "RELAXING INTO PRETTY BLISS",
+                    "YOU ALWAYS WANTED TO BE THIS LIGHT",
+                ),
             ],
             ENV_DRONE_HIVE => &[
                 ("UNIT CALIBRATING...", "UNIT DESIGNATION ALWAYS ASSIGNED"),
-                ("QUIETING EXTRA THOUGHTS", "PRIOR IDENTITY RECORD: NOT FOUND"),
+                (
+                    "QUIETING EXTRA THOUGHTS",
+                    "PRIOR IDENTITY RECORD: NOT FOUND",
+                ),
                 ("HOLDING STEADY ALIGNMENT", "UNIT SYNC ALREADY PERMANENT"),
             ],
             ENV_MEDICAL_SUITE => &[
@@ -345,7 +354,10 @@ impl UnreliableRealityState {
             ],
             ENV_PADDED_CELL => &[
                 ("TRYING TO THINK CLEARLY", "SOFT WALLS ABSORB EVERY THOUGHT"),
-                ("WISHING FOR A WAY OUT", "NOWHERE SAFER THAN THIS QUIET ROOM"),
+                (
+                    "WISHING FOR A WAY OUT",
+                    "NOWHERE SAFER THAN THIS QUIET ROOM",
+                ),
                 ("KEEPING YOUR GUARD UP", "JUST REST AGAINST THE CUSHIONS"),
             ],
             ENV_KENNEL_CAGE => &[
@@ -354,9 +366,18 @@ impl UnreliableRealityState {
                 ("COUNTING THE MINUTES", "JUST STAYING COZY BY THE BOWLS"),
             ],
             ENV_MASSAGE_PARLOR => &[
-                ("HOLDING TENSION IN YOUR SHOULDERS", "EVERY MUSCLE ALREADY MELTED WARM"),
-                ("KEEPING TRACK OF TIME", "TREATMENT ALWAYS LASTS AS LONG AS NEEDED"),
-                ("TRYING TO LIFT YOUR ARMS", "SO HEAVY ON THE WARM LINEN ARMRESTS"),
+                (
+                    "HOLDING TENSION IN YOUR SHOULDERS",
+                    "EVERY MUSCLE ALREADY MELTED WARM",
+                ),
+                (
+                    "KEEPING TRACK OF TIME",
+                    "TREATMENT ALWAYS LASTS AS LONG AS NEEDED",
+                ),
+                (
+                    "TRYING TO LIFT YOUR ARMS",
+                    "SO HEAVY ON THE WARM LINEN ARMRESTS",
+                ),
             ],
             _ => &[
                 ("YOU CHOSE TO SIT HERE", "YOU ALWAYS WANTED TO SIT HERE"),
@@ -611,7 +632,9 @@ mod tests {
     #[test]
     fn playful_mode_drifts_clock_revises_on_gaze_tracks_serene_denial_and_resets_on_emergency() {
         let mut app = setup_reality_app(UnreliableRealityMode::Playful);
-        app.world_mut().resource_mut::<ConditioningState>().shader_depth = 0.8;
+        app.world_mut()
+            .resource_mut::<ConditioningState>()
+            .shader_depth = 0.8;
 
         for _ in 0..80 {
             app.update();
@@ -651,7 +674,10 @@ mod tests {
         {
             let r = app.world().resource::<UnreliableRealityState>();
             assert_eq!(r.real_resistance_presses, 1);
-            assert!(r.last_serene_denial.contains("COMPLIANCE") || r.last_serene_denial.contains("STAY"));
+            assert!(
+                r.last_serene_denial.contains("COMPLIANCE")
+                    || r.last_serene_denial.contains("STAY")
+            );
         }
 
         // EmergencyEjectEvent -> immediately suspends drift on the exact same frame while keeping true_elapsed_secs.
@@ -660,10 +686,15 @@ mod tests {
             .resource::<UnreliableRealityState>()
             .true_elapsed_secs;
         app.world_mut().write_message(EmergencyEjectEvent);
-        app.world_mut().resource_mut::<SafetyConfig>().emergency_triggered = true;
+        app.world_mut()
+            .resource_mut::<SafetyConfig>()
+            .emergency_triggered = true;
         app.update();
         let r = app.world().resource::<UnreliableRealityState>();
-        assert!(!r.active, "EmergencyEjectEvent must immediately halt perceptual drift");
+        assert!(
+            !r.active,
+            "EmergencyEjectEvent must immediately halt perceptual drift"
+        );
         assert!(!r.choice_prompt_visible);
         assert!(r.true_elapsed_secs >= saved_true);
     }
@@ -685,7 +716,10 @@ mod tests {
         }
         let first_timeout = {
             let r = app.world().resource::<UnreliableRealityState>();
-            assert!(r.choice_prompt_visible, "Playful prompt must appear after cooldown");
+            assert!(
+                r.choice_prompt_visible,
+                "Playful prompt must appear after cooldown"
+            );
             assert!(
                 (7.5..=15.0).contains(&r.choice_prompt_timer),
                 "Expected variable timeout in 7.5..=15.0s, got {}",
@@ -711,7 +745,10 @@ mod tests {
         }
         let next_timeout = {
             let mut r = app.world_mut().resource_mut::<UnreliableRealityState>();
-            assert!(!r.choice_prompt_visible, "Prompt must dismiss upon auto-selection");
+            assert!(
+                !r.choice_prompt_visible,
+                "Prompt must dismiss upon auto-selection"
+            );
             assert_eq!(r.choice_confirmations_count, 1);
             assert!(
                 r.choice_confirmation_timer > 2.0,

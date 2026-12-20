@@ -1,3 +1,4 @@
+use crate::mesh_kit::{build_beveled_cuboid, build_knurled_collar};
 use bevy::asset::Assets;
 use bevy::camera::visibility::Visibility;
 use bevy::color::{Alpha, Color, LinearRgba};
@@ -9,10 +10,9 @@ use bevy::ecs::query::{Changed, With};
 use bevy::ecs::system::{Commands, Local, Query, Res, ResMut};
 use bevy::input::ButtonInput;
 use bevy::input::keyboard::KeyCode;
-use bevy::math::primitives::Cylinder;
 use bevy::math::Vec3;
+use bevy::math::primitives::Cylinder;
 use bevy::mesh::{Mesh, Mesh3d, Meshable};
-use crate::mesh_kit::{build_beveled_cuboid, build_knurled_collar};
 use bevy::pbr::{MeshMaterial3d, StandardMaterial};
 use bevy::text::{FontSize, TextColor, TextFont};
 use bevy::transform::components::Transform;
@@ -190,8 +190,13 @@ pub fn enter_active_resistance_ui(
     if existing_3d.is_empty()
         && let (Some(meshes), Some(materials)) = (meshes.as_deref_mut(), materials.as_deref_mut())
     {
-        let btn_3d =
-            spawn_armrest_release_button_3d(&mut commands, meshes, materials, active_mode, armrests);
+        let btn_3d = spawn_armrest_release_button_3d(
+            &mut commands,
+            meshes,
+            materials,
+            active_mode,
+            armrests,
+        );
         commands
             .entity(btn_3d)
             .insert(crate::chamber::ChamberEntity);
@@ -575,10 +580,7 @@ pub fn update_active_resistance_ui(
             let touching = [snap.left, snap.right].iter().any(|hand| {
                 hand.tracked
                     && (hand.trigger_pressed || hand.grip_pressed)
-                    && hand
-                        .world_pose
-                        .translation
-                        .distance(button_world_pos)
+                    && hand.world_pose.translation.distance(button_world_pos)
                         <= ARMREST_BUTTON_REACH_M
             });
             if touching && !*vr_btn_latched {
@@ -621,7 +623,10 @@ pub fn update_active_resistance_ui(
 
     // 3. Update "OVERRIDE DENIED" / Serene Denial / Playful confirmation banner visibility & text smoothly.
     let res_alpha = if active_mode {
-        resistance.as_deref().map(|r| r.banner_alpha()).unwrap_or(0.0)
+        resistance
+            .as_deref()
+            .map(|r| r.banner_alpha())
+            .unwrap_or(0.0)
     } else {
         0.0
     };
@@ -638,30 +643,29 @@ pub fn update_active_resistance_ui(
     let alpha = res_alpha
         .max(choice_confirm_alpha)
         .max(focus_reacquire_alpha);
-    let display_banner_text = if focus_reacquire_alpha >= choice_confirm_alpha
-        && focus_reacquire_alpha > res_alpha
-    {
-        focus_lock
-            .as_deref()
-            .map(|f| f.reacquire_banner_text)
-            .unwrap_or("FOCUS LOCKED — EYES OBEY AUTOMATICALLY")
-    } else if choice_confirm_alpha > res_alpha {
-        reality
-            .as_deref()
-            .map(|r| r.last_choice_confirmation)
-            .unwrap_or("CHOICE CONFIRMED: SINKING DEEPER")
-    } else if let Some(r) = reality.as_deref().filter(|r| r.active) {
-        r.last_serene_denial
-    } else {
-        match defaults.environment.as_str() {
-            comply_director::ENV_DOLLHOUSE_SALON => "NO THINKING NEEDED — JUST RELAX",
-            comply_director::ENV_DRONE_HIVE => "UNIT OVERRIDE DENIED — MAINTAINING LOCK",
-            _ => resistance
+    let display_banner_text =
+        if focus_reacquire_alpha >= choice_confirm_alpha && focus_reacquire_alpha > res_alpha {
+            focus_lock
                 .as_deref()
-                .map(|r| r.banner_text)
-                .unwrap_or("OVERRIDE DENIED — INCREASING CONDITIONING GAIN"),
-        }
-    };
+                .map(|f| f.reacquire_banner_text)
+                .unwrap_or("FOCUS LOCKED — EYES OBEY AUTOMATICALLY")
+        } else if choice_confirm_alpha > res_alpha {
+            reality
+                .as_deref()
+                .map(|r| r.last_choice_confirmation)
+                .unwrap_or("CHOICE CONFIRMED: SINKING DEEPER")
+        } else if let Some(r) = reality.as_deref().filter(|r| r.active) {
+            r.last_serene_denial
+        } else {
+            match defaults.environment.as_str() {
+                comply_director::ENV_DOLLHOUSE_SALON => "NO THINKING NEEDED — JUST RELAX",
+                comply_director::ENV_DRONE_HIVE => "UNIT OVERRIDE DENIED — MAINTAINING LOCK",
+                _ => resistance
+                    .as_deref()
+                    .map(|r| r.banner_text)
+                    .unwrap_or("OVERRIDE DENIED — INCREASING CONDITIONING GAIN"),
+            }
+        };
     for (mut bg, mut border) in &mut banners {
         bg.0 = bg.0.with_alpha(0.86 * alpha);
         *border = BorderColor::all(border.top.with_alpha(0.95 * alpha));
@@ -674,9 +678,14 @@ pub fn update_active_resistance_ui(
     }
     if active_mode {
         // Physically depress the 3D tactile push-cap during press feedback.
-        let depress_t = if pressed { 1.0 } else { (alpha - 0.55).max(0.0) / 0.45 };
+        let depress_t = if pressed {
+            1.0
+        } else {
+            (alpha - 0.55).max(0.0) / 0.45
+        };
         for (cap, mut tf) in &mut caps_3d {
-            tf.translation.y = cap.rest_y + (cap.pressed_y - cap.rest_y) * depress_t.clamp(0.0, 1.0);
+            tf.translation.y =
+                cap.rest_y + (cap.pressed_y - cap.rest_y) * depress_t.clamp(0.0, 1.0);
         }
     }
 }
@@ -778,15 +787,19 @@ mod tests {
             .init_resource::<XrInputSnapshot>()
             .init_resource::<Assets<Mesh>>()
             .init_resource::<Assets<StandardMaterial>>()
-            .add_plugins((TimePlugin, StatesPlugin, ComplySafetyPlugin, ComplyDirectorPlugin))
+            .add_plugins((
+                TimePlugin,
+                StatesPlugin,
+                ComplySafetyPlugin,
+                ComplyDirectorPlugin,
+            ))
             .add_systems(
                 OnEnter(SessionState::ConditioningActive),
                 enter_active_resistance_ui,
             )
             .add_systems(
                 Update,
-                update_active_resistance_ui
-                    .before(comply_safety::ComplySet::DirectorLogic),
+                update_active_resistance_ui.before(comply_safety::ComplySet::DirectorLogic),
             )
             .add_systems(
                 OnExit(SessionState::ConditioningActive),
@@ -860,8 +873,9 @@ mod tests {
         let mut app = ui_test_app();
         app.init_resource::<UnreliableRealityState>().add_systems(
             Update,
-            update_unreliable_reality_choice_prompt
-                .run_if(bevy::state::condition::in_state(SessionState::ConditioningActive)),
+            update_unreliable_reality_choice_prompt.run_if(bevy::state::condition::in_state(
+                SessionState::ConditioningActive,
+            )),
         );
         app.update();
         app.world_mut()
@@ -892,7 +906,10 @@ mod tests {
             .unwrap()
             .0
             .clone();
-        assert!(bar_text.contains("ATTEMPTS: 0"), "unexpected bar label: {bar_text}");
+        assert!(
+            bar_text.contains("ATTEMPTS: 0"),
+            "unexpected bar label: {bar_text}"
+        );
 
         // Hovering over `[ Resist ]` must morph its label to `Sink Deeper`.
         let resist_btn = app

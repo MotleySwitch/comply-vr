@@ -22,7 +22,10 @@ pub struct ButtplugDevice {
 
 impl ButtplugDevice {
     pub fn capability_tag(&self) -> &'static str {
-        match (!self.scalar_actuators.is_empty(), !self.linear_indices.is_empty()) {
+        match (
+            !self.scalar_actuators.is_empty(),
+            !self.linear_indices.is_empty(),
+        ) {
             (true, true) => "Scalar+Linear",
             (true, false) => "Scalar",
             (false, true) => "Linear",
@@ -121,9 +124,7 @@ pub fn encode_scalar_cmd(id: u32, device_index: u32, scalars: &[(u32, f32, &str)
             escape_json_str(actuator_type)
         ));
     }
-    format!(
-        r#"[{{"ScalarCmd":{{"Id":{id},"DeviceIndex":{device_index},"Scalars":[{entries}]}}}}]"#
-    )
+    format!(r#"[{{"ScalarCmd":{{"Id":{id},"DeviceIndex":{device_index},"Scalars":[{entries}]}}}}]"#)
 }
 
 /// Encodes a Buttplug v3 `LinearCmd` targeting linear actuators (`(index, duration_ms, position_0_1)`).
@@ -143,9 +144,7 @@ pub fn encode_linear_cmd(id: u32, device_index: u32, vectors: &[(u32, u32, f32)]
             r#"{{"Index":{index},"Duration":{dur},"Position":{pos:.4}}}"#
         ));
     }
-    format!(
-        r#"[{{"LinearCmd":{{"Id":{id},"DeviceIndex":{device_index},"Vectors":[{entries}]}}}}]"#
-    )
+    format!(r#"[{{"LinearCmd":{{"Id":{id},"DeviceIndex":{device_index},"Vectors":[{entries}]}}}}]"#)
 }
 
 // -----------------------------------------------------------------------------

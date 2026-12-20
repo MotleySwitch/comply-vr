@@ -10,9 +10,7 @@ use bevy::ecs::schedule::IntoScheduleConfigs;
 #[cfg(target_arch = "wasm32")]
 use bevy::ecs::system::Local;
 use bevy::ecs::system::{Commands, Query, Res, ResMut};
-use bevy::image::{
-    Image, ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor,
-};
+use bevy::image::{Image, ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
 use bevy::math::Vec4;
 use bevy::mesh::{Mesh, Mesh3d};
 use bevy::pbr::{Material, MaterialPlugin, MeshMaterial3d};
@@ -40,9 +38,7 @@ use comply_media::{
     VideoSyncPop, WebVideoFrameState, sample_nv12_border_palette, sample_rgba_border_palette,
 };
 use comply_safety::ComplySet;
-use comply_xr::{
-    FocalAnchor, RENDER_LAYER_LEFT_EYE, RENDER_LAYER_RIGHT_EYE, RENDER_LAYER_WORLD,
-};
+use comply_xr::{FocalAnchor, RENDER_LAYER_LEFT_EYE, RENDER_LAYER_RIGHT_EYE, RENDER_LAYER_WORLD};
 use tracing::{debug, info};
 
 use crate::video_projection::{
@@ -515,10 +511,7 @@ pub fn sync_video_frames_to_gpu(
             frame,
             dropped_frames,
         } => {
-            let active_proj = projection_config
-                .as_deref()
-                .copied()
-                .unwrap_or_default();
+            let active_proj = projection_config.as_deref().copied().unwrap_or_default();
             let convergence_m = visualizer_config
                 .as_deref()
                 .map(|c| c.focal_distance_m)
@@ -717,10 +710,7 @@ pub fn sync_web_video_frames_to_gpu(
         return;
     }
 
-    let active_proj = projection_config
-        .as_deref()
-        .copied()
-        .unwrap_or_default();
+    let active_proj = projection_config.as_deref().copied().unwrap_or_default();
     let convergence_m = visualizer_config
         .as_deref()
         .map(|c| c.focal_distance_m)
@@ -746,7 +736,10 @@ pub fn sync_web_video_frames_to_gpu(
                 existing
             }
             None => {
-                let h = images.add(create_web_video_rgba_image(web_state.width, web_state.height));
+                let h = images.add(create_web_video_rgba_image(
+                    web_state.width,
+                    web_state.height,
+                ));
                 surface.web_rgba_image = Some(h.clone());
                 surface.web_rgba_size = (web_state.width, web_state.height);
                 h
@@ -1209,9 +1202,8 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
         wgpu::BindGroupLayout,
         wgpu::Sampler,
     ) {
-        let instance = wgpu::Instance::new(
-            wgpu::InstanceDescriptor::new_without_display_handle_from_env(),
-        );
+        let instance =
+            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
         let adapter = futures_lite::future::block_on(instance.request_adapter(
             &wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
@@ -1221,13 +1213,12 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
         ))
         .expect("GPU adapter required for live NV12 shader test");
 
-        let (device, queue) = futures_lite::future::block_on(adapter.request_device(
-            &wgpu::DeviceDescriptor {
+        let (device, queue) =
+            futures_lite::future::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
                 label: Some("nv12_shader_test_device"),
                 ..Default::default()
-            },
-        ))
-        .expect("GPU device creation failed");
+            }))
+            .expect("GPU device creation failed");
 
         let wgsl_src = build_standalone_yuv_wgsl();
         let module = device.create_shader_module(wgpu::ShaderModuleDescriptor {
@@ -1406,8 +1397,10 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
         let error_scope = device.push_error_scope(wgpu::ErrorFilter::Validation);
 
         // 1. Build a 32x16 SBS NV12 frame: Left half = pure Red, Right half = pure Blue.
-        let red = Nv12Frame::solid_rgb_bt709(32, 16, [255, 0, 0], VideoColorRange::LimitedBt709, 0.0, 1);
-        let blue = Nv12Frame::solid_rgb_bt709(32, 16, [0, 0, 255], VideoColorRange::LimitedBt709, 0.0, 1);
+        let red =
+            Nv12Frame::solid_rgb_bt709(32, 16, [255, 0, 0], VideoColorRange::LimitedBt709, 0.0, 1);
+        let blue =
+            Nv12Frame::solid_rgb_bt709(32, 16, [0, 0, 255], VideoColorRange::LimitedBt709, 0.0, 1);
         let mut sbs_frame = red.clone();
         for y in 0..16usize {
             for x in 16..32usize {
@@ -1423,27 +1416,65 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
         }
 
         let sbs_left = render_nv12_frame_on_gpu(
-            &device, &queue, &pipeline, &bgl, &sampler, &sbs_frame, true,
-            VideoStereoLayout::SideBySide, 0, false,
+            &device,
+            &queue,
+            &pipeline,
+            &bgl,
+            &sampler,
+            &sbs_frame,
+            true,
+            VideoStereoLayout::SideBySide,
+            0,
+            false,
         );
         let sbs_right = render_nv12_frame_on_gpu(
-            &device, &queue, &pipeline, &bgl, &sampler, &sbs_frame, true,
-            VideoStereoLayout::SideBySide, 1, false,
+            &device,
+            &queue,
+            &pipeline,
+            &bgl,
+            &sampler,
+            &sbs_frame,
+            true,
+            VideoStereoLayout::SideBySide,
+            1,
+            false,
         );
         let sbs_swapped_left = render_nv12_frame_on_gpu(
-            &device, &queue, &pipeline, &bgl, &sampler, &sbs_frame, true,
-            VideoStereoLayout::SideBySide, 0, true,
+            &device,
+            &queue,
+            &pipeline,
+            &bgl,
+            &sampler,
+            &sbs_frame,
+            true,
+            VideoStereoLayout::SideBySide,
+            0,
+            true,
         );
-        assert!(sbs_left[0] > 250 && sbs_left[2] < 5, "SBS left eye must be Red, got {sbs_left:?}");
-        assert!(sbs_right[2] > 250 && sbs_right[0] < 5, "SBS right eye must be Blue, got {sbs_right:?}");
+        assert!(
+            sbs_left[0] > 250 && sbs_left[2] < 5,
+            "SBS left eye must be Red, got {sbs_left:?}"
+        );
+        assert!(
+            sbs_right[2] > 250 && sbs_right[0] < 5,
+            "SBS right eye must be Blue, got {sbs_right:?}"
+        );
         assert!(
             sbs_swapped_left[2] > 250 && sbs_swapped_left[0] < 5,
             "Swapped SBS left eye must be Blue, got {sbs_swapped_left:?}"
         );
 
         // 2. Build a 16x32 TB NV12 frame: Top half = pure Green, Bottom half = pure White.
-        let green = Nv12Frame::solid_rgb_bt709(16, 32, [0, 255, 0], VideoColorRange::LimitedBt709, 0.0, 1);
-        let white = Nv12Frame::solid_rgb_bt709(16, 32, [255, 255, 255], VideoColorRange::LimitedBt709, 0.0, 1);
+        let green =
+            Nv12Frame::solid_rgb_bt709(16, 32, [0, 255, 0], VideoColorRange::LimitedBt709, 0.0, 1);
+        let white = Nv12Frame::solid_rgb_bt709(
+            16,
+            32,
+            [255, 255, 255],
+            VideoColorRange::LimitedBt709,
+            0.0,
+            1,
+        );
         let mut tb_frame = green.clone();
         for y in 16..32usize {
             for x in 0..16usize {
@@ -1459,12 +1490,28 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
         }
 
         let tb_left = render_nv12_frame_on_gpu(
-            &device, &queue, &pipeline, &bgl, &sampler, &tb_frame, true,
-            VideoStereoLayout::TopBottom, 0, false,
+            &device,
+            &queue,
+            &pipeline,
+            &bgl,
+            &sampler,
+            &tb_frame,
+            true,
+            VideoStereoLayout::TopBottom,
+            0,
+            false,
         );
         let tb_right = render_nv12_frame_on_gpu(
-            &device, &queue, &pipeline, &bgl, &sampler, &tb_frame, true,
-            VideoStereoLayout::TopBottom, 1, false,
+            &device,
+            &queue,
+            &pipeline,
+            &bgl,
+            &sampler,
+            &tb_frame,
+            true,
+            VideoStereoLayout::TopBottom,
+            1,
+            false,
         );
         assert!(
             tb_left[1] > 250 && tb_left[0] < 5 && tb_left[2] < 5,
@@ -1494,7 +1541,10 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
             .init_resource::<VideoFrameChannel>()
             .init_resource::<VideoProjectionConfig>()
             .init_resource::<VideoBorderColorState>()
-            .add_systems(Update, sync_video_frames_to_gpu.in_set(ComplySet::MediaSync));
+            .add_systems(
+                Update,
+                sync_video_frames_to_gpu.in_set(ComplySet::MediaSync),
+            );
 
         let surface_entity = {
             let world = app.world_mut();
@@ -1612,7 +1662,10 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
 
             let mats = app.world().resource::<Assets<YuvVideoMaterial>>();
             let mat = mats.get(&surf.material).unwrap();
-            assert_eq!(mat.uniform.params.x, VideoColorRange::FullBt709.as_shader_flag());
+            assert_eq!(
+                mat.uniform.params.x,
+                VideoColorRange::FullBt709.as_shader_flag()
+            );
             assert_eq!(mat.y_texture, surf.active_pair().y_handle);
         }
 
@@ -1631,9 +1684,8 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
     #[test]
     fn gpu_rgba_web_video_mode_renders_srgb_and_stereo_sbs_accurately() {
         // Exercise production `yuv_video.wgsl` with `stereo_params.w = 1.0` (Browser RGBA mode).
-        let instance = wgpu::Instance::new(
-            wgpu::InstanceDescriptor::new_without_display_handle_from_env(),
-        );
+        let instance =
+            wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
         let Ok(adapter) = futures_lite::future::block_on(instance.request_adapter(
             &wgpu::RequestAdapterOptions {
                 power_preference: wgpu::PowerPreference::HighPerformance,
@@ -1643,12 +1695,12 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
         )) else {
             return;
         };
-        let Ok((device, queue)) = futures_lite::future::block_on(adapter.request_device(
-            &wgpu::DeviceDescriptor {
+        let Ok((device, queue)) =
+            futures_lite::future::block_on(adapter.request_device(&wgpu::DeviceDescriptor {
                 label: Some("rgba_shader_test_device"),
                 ..Default::default()
-            },
-        )) else {
+            }))
+        else {
             return;
         };
 
@@ -1656,7 +1708,11 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
         for y in 0..4usize {
             for x in 0..4usize {
                 let idx = (y * 4 + x) * 4;
-                let px = if x < 2 { [240, 24, 24, 255] } else { [24, 24, 240, 255] };
+                let px = if x < 2 {
+                    [240, 24, 24, 255]
+                } else {
+                    [24, 24, 240, 255]
+                };
                 rgba[idx..idx + 4].copy_from_slice(&px);
             }
         }
@@ -1765,11 +1821,13 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
         let entry_vertex = "vertex";
         let pipeline = device.create_render_pipeline(&wgpu::RenderPipelineDescriptor {
             label: Some("rgba_pipeline"),
-            layout: Some(&device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
-                label: None,
-                bind_group_layouts: &[Some(&bgl)],
-                immediate_size: 0,
-            })),
+            layout: Some(
+                &device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+                    label: None,
+                    bind_group_layouts: &[Some(&bgl)],
+                    immediate_size: 0,
+                }),
+            ),
             vertex: wgpu::VertexState {
                 module: &shader,
                 entry_point: Some(entry_vertex),
@@ -1799,14 +1857,23 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
             ..Default::default()
         });
         let uniform_floats: [f32; 12] = [
-            0.0, 0.0, 1.0, 1.0, // uv_rect
-            0.0, 1.0, 0.0, 1.0, // has_frame=1, raw srgb output=0, brightness=1
+            0.0,
+            0.0,
+            1.0,
+            1.0, // uv_rect
+            0.0,
+            1.0,
+            0.0,
+            1.0, // has_frame=1, raw srgb output=0, brightness=1
             VideoStereoLayout::SideBySide.as_shader_flag(),
             1.0, // right eye -> Blue half
             0.0,
             1.0, // rgba_mode=1.0
         ];
-        let uniform_bytes: Vec<u8> = uniform_floats.iter().flat_map(|f| f.to_le_bytes()).collect();
+        let uniform_bytes: Vec<u8> = uniform_floats
+            .iter()
+            .flat_map(|f| f.to_le_bytes())
+            .collect();
         let uniform_buf = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("test_rgba_uniform"),
             size: uniform_bytes.len() as u64,
@@ -1821,17 +1888,36 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
             label: None,
             layout: &bgl,
             entries: &[
-                wgpu::BindGroupEntry { binding: 0, resource: uniform_buf.as_entire_binding() },
-                wgpu::BindGroupEntry { binding: 1, resource: wgpu::BindingResource::TextureView(&rgba_view) },
-                wgpu::BindGroupEntry { binding: 2, resource: wgpu::BindingResource::Sampler(&sampler) },
-                wgpu::BindGroupEntry { binding: 3, resource: wgpu::BindingResource::TextureView(&uv_view) },
-                wgpu::BindGroupEntry { binding: 4, resource: wgpu::BindingResource::Sampler(&sampler) },
+                wgpu::BindGroupEntry {
+                    binding: 0,
+                    resource: uniform_buf.as_entire_binding(),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 1,
+                    resource: wgpu::BindingResource::TextureView(&rgba_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 2,
+                    resource: wgpu::BindingResource::Sampler(&sampler),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 3,
+                    resource: wgpu::BindingResource::TextureView(&uv_view),
+                },
+                wgpu::BindGroupEntry {
+                    binding: 4,
+                    resource: wgpu::BindingResource::Sampler(&sampler),
+                },
             ],
         });
 
         let target = device.create_texture(&wgpu::TextureDescriptor {
             label: Some("rgba_out"),
-            size: wgpu::Extent3d { width: 4, height: 4, depth_or_array_layers: 1 },
+            size: wgpu::Extent3d {
+                width: 4,
+                height: 4,
+                depth_or_array_layers: 1,
+            },
             mip_level_count: 1,
             sample_count: 1,
             dimension: wgpu::TextureDimension::D2,
@@ -1855,7 +1941,10 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
                     view: &target_view,
                     depth_slice: None,
                     resolve_target: None,
-                    ops: wgpu::Operations { load: wgpu::LoadOp::Clear(wgpu::Color::BLACK), store: wgpu::StoreOp::Store },
+                    ops: wgpu::Operations {
+                        load: wgpu::LoadOp::Clear(wgpu::Color::BLACK),
+                        store: wgpu::StoreOp::Store,
+                    },
                 })],
                 depth_stencil_attachment: None,
                 occlusion_query_set: None,
@@ -1867,9 +1956,25 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
             pass.draw(0..3, 0..1);
         }
         encoder.copy_texture_to_buffer(
-            wgpu::TexelCopyTextureInfo { texture: &target, mip_level: 0, origin: wgpu::Origin3d::ZERO, aspect: wgpu::TextureAspect::All },
-            wgpu::TexelCopyBufferInfo { buffer: &readback, layout: wgpu::TexelCopyBufferLayout { offset: 0, bytes_per_row: Some(256), rows_per_image: Some(4) } },
-            wgpu::Extent3d { width: 4, height: 4, depth_or_array_layers: 1 },
+            wgpu::TexelCopyTextureInfo {
+                texture: &target,
+                mip_level: 0,
+                origin: wgpu::Origin3d::ZERO,
+                aspect: wgpu::TextureAspect::All,
+            },
+            wgpu::TexelCopyBufferInfo {
+                buffer: &readback,
+                layout: wgpu::TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(256),
+                    rows_per_image: Some(4),
+                },
+            },
+            wgpu::Extent3d {
+                width: 4,
+                height: 4,
+                depth_or_array_layers: 1,
+            },
         );
         queue.submit(Some(encoder.finish()));
 
@@ -1882,6 +1987,10 @@ fn vertex(@builtin(vertex_index) idx: u32) -> VertexOutput {{
         rx.recv().unwrap().unwrap();
         let data = slice.get_mapped_range();
         // Right eye SBS must sample Blue half [24, 24, 240].
-        assert!(data[2] > 210 && data[0] < 40, "expected right-eye blue pixel, got {:?}", &data[0..4]);
+        assert!(
+            data[2] > 210 && data[0] < 40,
+            "expected right-eye blue pixel, got {:?}",
+            &data[0..4]
+        );
     }
 }

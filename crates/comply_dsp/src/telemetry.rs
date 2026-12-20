@@ -91,7 +91,8 @@ impl AudioTelemetry {
 
         let pan_alpha = exp_alpha(dt, cfg.pan_tau_secs);
         self.stereo_pan += (target.stereo_pan - self.stereo_pan) * pan_alpha;
-        self.stereo_correlation += (target.stereo_correlation - self.stereo_correlation) * pan_alpha;
+        self.stereo_correlation +=
+            (target.stereo_correlation - self.stereo_correlation) * pan_alpha;
         self.long_term_energy = target.long_term_energy;
         self.waveform_left = target.waveform_left;
         self.waveform_right = target.waveform_right;

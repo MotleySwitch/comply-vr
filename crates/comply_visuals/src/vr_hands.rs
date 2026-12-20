@@ -90,13 +90,21 @@ pub fn build_stylized_hand_meshes(side: HandSide) -> (Mesh, Mesh, Mesh) {
     // Sculpted thumb base (metacarpal) & tip angled naturally on inner edge of palm.
     palm_parts.push((
         build_beveled_cuboid(Vec3::new(0.020, 0.018, 0.040), 0.005),
-        Transform::from_xyz(inner_x * 0.044, -0.012, 0.014)
-            .with_rotation(Quat::from_euler(EulerRot::YXZ, -inner_x * 0.55, -0.18, 0.0)),
+        Transform::from_xyz(inner_x * 0.044, -0.012, 0.014).with_rotation(Quat::from_euler(
+            EulerRot::YXZ,
+            -inner_x * 0.55,
+            -0.18,
+            0.0,
+        )),
     ));
     palm_parts.push((
         build_beveled_cuboid(Vec3::new(0.016, 0.015, 0.032), 0.004),
-        Transform::from_xyz(inner_x * 0.058, -0.018, -0.012)
-            .with_rotation(Quat::from_euler(EulerRot::YXZ, -inner_x * 0.32, -0.22, 0.0)),
+        Transform::from_xyz(inner_x * 0.058, -0.018, -0.012).with_rotation(Quat::from_euler(
+            EulerRot::YXZ,
+            -inner_x * 0.32,
+            -0.22,
+            0.0,
+        )),
     ));
     let palm_mesh = merge_meshes(&palm_parts);
 
@@ -108,8 +116,7 @@ pub fn build_stylized_hand_meshes(side: HandSide) -> (Mesh, Mesh, Mesh) {
         ),
         (
             build_beveled_cuboid(Vec3::new(0.013, 0.013, 0.032), 0.004),
-            Transform::from_xyz(0.0, -0.004, -0.054)
-                .with_rotation(Quat::from_rotation_x(-0.16)),
+            Transform::from_xyz(0.0, -0.004, -0.054).with_rotation(Quat::from_rotation_x(-0.16)),
         ),
     ]);
 
@@ -296,14 +303,8 @@ pub fn update_vr_hand_visuals(
     vr_pointer: Option<Res<VrUiPointerState>>,
     mut materials: Option<ResMut<Assets<StandardMaterial>>>,
     mut hands: Query<(&VrHandVisual, &mut Visibility)>,
-    mut index_fingers: Query<
-        (&VrHandIndexFinger, &mut Transform),
-        Without<VrHandGripCluster>,
-    >,
-    mut grip_clusters: Query<
-        (&VrHandGripCluster, &mut Transform),
-        Without<VrHandIndexFinger>,
-    >,
+    mut index_fingers: Query<(&VrHandIndexFinger, &mut Transform), Without<VrHandGripCluster>>,
+    mut grip_clusters: Query<(&VrHandGripCluster, &mut Transform), Without<VrHandIndexFinger>>,
     mut smooth_curls: Local<[(f32, f32); 2]>,
 ) {
     let dt = time
@@ -315,9 +316,7 @@ pub fn update_vr_hand_visuals(
         .as_deref()
         .is_some_and(|b| *b == XrBackendMode::OpenXr);
     let hide_sleep_idle = current == SessionState::SleepFadeOut
-        && lifecycle
-            .as_deref()
-            .is_some_and(|l| l.sleep_low_power_idle);
+        && lifecycle.as_deref().is_some_and(|l| l.sleep_low_power_idle);
     let lum = lifecycle
         .as_deref()
         .map(|l| l.luminance_scale.clamp(0.0, 1.0))
@@ -362,7 +361,11 @@ pub fn update_vr_hand_visuals(
             .map(|s| {
                 let (i, g, _) = s.controller(side).finger_curls();
                 // Keep index extended naturally while aiming laser at a VR UI button.
-                let idx_curl = if pointer_hover == Some(side) { i * 0.25 } else { i };
+                let idx_curl = if pointer_hover == Some(side) {
+                    i * 0.25
+                } else {
+                    i
+                };
                 (idx_curl, g)
             })
             .unwrap_or((0.0, 0.0));
@@ -425,21 +428,24 @@ mod tests {
     use std::time::Duration;
 
     #[test]
-    fn stylized_hands_stay_within_triangle_budget_articulate_and_hide_when_untracked_or_sleep_idle() {
+    fn stylized_hands_stay_within_triangle_budget_articulate_and_hide_when_untracked_or_sleep_idle()
+    {
         let mut app = App::new();
-        app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
-            .init_resource::<Assets<Mesh>>()
-            .init_resource::<Assets<StandardMaterial>>()
-            .init_resource::<XrInputSnapshot>()
-            .init_resource::<LifecycleProgress>()
-            .init_resource::<SessionDefaults>()
-            .insert_resource(XrBackendMode::OpenXr)
-            .add_plugins((TimePlugin, StatesPlugin))
-            .init_state::<SessionState>()
-            .add_systems(
-                Update,
-                (attach_vr_hand_visuals, update_vr_hand_visuals).chain(),
-            );
+        app.insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            50,
+        )))
+        .init_resource::<Assets<Mesh>>()
+        .init_resource::<Assets<StandardMaterial>>()
+        .init_resource::<XrInputSnapshot>()
+        .init_resource::<LifecycleProgress>()
+        .init_resource::<SessionDefaults>()
+        .insert_resource(XrBackendMode::OpenXr)
+        .add_plugins((TimePlugin, StatesPlugin))
+        .init_state::<SessionState>()
+        .add_systems(
+            Update,
+            (attach_vr_hand_visuals, update_vr_hand_visuals).chain(),
+        );
 
         app.world_mut().spawn(RigHand(HandSide::Left));
         app.world_mut().spawn(RigHand(HandSide::Right));

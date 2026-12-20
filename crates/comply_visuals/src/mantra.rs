@@ -214,7 +214,13 @@ pub fn update_mantra_display(
                 cycle_idx.wrapping_add(r.gaze_revision_index),
             );
             if in_cycle < HALF_SECS {
-                (initial_p, MantraTextStyle::SoftDrift, in_cycle, HALF_SECS, [0.76, 0.84, 0.98])
+                (
+                    initial_p,
+                    MantraTextStyle::SoftDrift,
+                    in_cycle,
+                    HALF_SECS,
+                    [0.76, 0.84, 0.98],
+                )
             } else if in_cycle < (HALF_SECS + 0.6) || in_cycle >= 11.4 {
                 // Quiet breath trough between original and revised phrases.
                 for (_, mut bg, mut border) in &mut containers {
@@ -230,7 +236,13 @@ pub fn update_mantra_display(
                 return;
             } else {
                 let rev_age = in_cycle - (HALF_SECS + 0.6);
-                (revised_p, MantraTextStyle::SoftDrift, rev_age, HALF_SECS, [0.88, 0.72, 0.98])
+                (
+                    revised_p,
+                    MantraTextStyle::SoftDrift,
+                    rev_age,
+                    HALF_SECS,
+                    [0.88, 0.72, 0.98],
+                )
             }
         } else {
             for (_, mut bg, mut border) in &mut containers {
@@ -373,32 +385,32 @@ mod tests {
     fn mantra_display_renders_across_teleprompter_soft_drift_and_rhythmic_pulse() {
         let mut app = App::new();
         app.insert_resource(ProfilePath(None))
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                50,
+            )))
             .add_plugins((
                 bevy::time::TimePlugin,
                 StatesPlugin,
                 ComplySafetyPlugin,
                 ComplyDirectorPlugin,
             ));
-        app.world_mut()
-            .resource_mut::<UserMantraBank>()
-            .preset = MantraBankPreset::DeepFocus;
+        app.world_mut().resource_mut::<UserMantraBank>().preset = MantraBankPreset::DeepFocus;
         app.add_systems(
-                bevy::state::state::OnEnter(SessionState::ConditioningActive),
-                enter_mantra_display,
-            )
-            .add_systems(
-                bevy::app::Update,
-                update_mantra_display
-                    .in_set(comply_safety::ComplySet::VisualAndHaptics)
-                    .run_if(bevy::state::condition::in_state(
-                        SessionState::ConditioningActive,
-                    )),
-            )
-            .add_systems(
-                bevy::state::state::OnExit(SessionState::ConditioningActive),
-                exit_mantra_display,
-            );
+            bevy::state::state::OnEnter(SessionState::ConditioningActive),
+            enter_mantra_display,
+        )
+        .add_systems(
+            bevy::app::Update,
+            update_mantra_display
+                .in_set(comply_safety::ComplySet::VisualAndHaptics)
+                .run_if(bevy::state::condition::in_state(
+                    SessionState::ConditioningActive,
+                )),
+        )
+        .add_systems(
+            bevy::state::state::OnExit(SessionState::ConditioningActive),
+            exit_mantra_display,
+        );
 
         // Boot -> IntakeLobby -> LockInSequence -> ConditioningActive.
         app.update();
@@ -407,8 +419,9 @@ mod tests {
             .write_message(RequestSessionTransition::to(SessionState::LockInSequence));
         app.update();
         app.update();
-        app.world_mut()
-            .write_message(RequestSessionTransition::to(SessionState::ConditioningActive));
+        app.world_mut().write_message(RequestSessionTransition::to(
+            SessionState::ConditioningActive,
+        ));
         app.update();
         app.update();
 
@@ -427,7 +440,10 @@ mod tests {
             .query_filtered::<(&Text, &TextColor), With<MantraTextNode>>();
         let (txt, col) = text_q.single(app.world()).expect("mantra text node");
         assert_eq!(txt.0, "SYNCED CAPTION LINE");
-        assert!(col.0.alpha() > 0.5, "teleprompter caption should be visible");
+        assert!(
+            col.0.alpha() > 0.5,
+            "teleprompter caption should be visible"
+        );
 
         let mut root_q = app
             .world_mut()

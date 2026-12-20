@@ -10,15 +10,17 @@ use bevy::ui::{
     Node, Overflow, PositionType, ScrollPosition, UiRect, Val,
 };
 
-use crate::reception::types::{
-    IntakeButtonAction, IntakeButtonBaseColor, IntakeCollapsibleBody, IntakeFormSection,
-    IntakeLabel, IntakeLobbyEntity, IntakeScrollPane,
-};
 use crate::reception::state::{
     ReceptionNavBackButton, ReceptionNavNextButton, ReceptionStep, ReceptionStepBody,
     ReceptionStepRailPill,
 };
-use crate::reception::{step_chamber, step_consent, step_fit, step_media, step_modules, step_welcome};
+use crate::reception::types::{
+    IntakeButtonAction, IntakeButtonBaseColor, IntakeCollapsibleBody, IntakeFormSection,
+    IntakeLabel, IntakeLobbyEntity, IntakeScrollPane,
+};
+use crate::reception::{
+    step_chamber, step_consent, step_fit, step_media, step_modules, step_welcome,
+};
 
 // Warm modern wellness / clinical Reception Lounge kiosk palette (`FEAT-54`).
 pub const KIOSK_PAPER_BG: Color = Color::srgba(0.957, 0.941, 0.906, 0.96);

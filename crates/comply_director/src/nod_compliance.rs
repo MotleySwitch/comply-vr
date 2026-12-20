@@ -158,9 +158,7 @@ impl NodComplianceState {
     /// Generates chamber-aware compliance prompt text across all 5 chambers, optionally weaving in
     /// the RAM-only `SessionDesignationConfig`.
     pub fn prompt_for(env_id: &str, idx: u32, designation: Option<&str>) -> String {
-        let d = designation
-            .map(str::trim)
-            .filter(|s| !s.is_empty());
+        let d = designation.map(str::trim).filter(|s| !s.is_empty());
         match env_id {
             ENV_DOLLHOUSE_SALON => match idx % 3 {
                 0 => "NOD IF YOU FEEL PRETTY & BLANK".to_string(),
@@ -417,7 +415,8 @@ pub fn update_nod_compliance(
         } else {
             nod.dip_hold_secs += dt;
             nod.peak_dip_deg = nod.peak_dip_deg.max(pitch_dip_deg);
-            nod.nod_progress = 0.85 + 0.15 * (1.0 - (pitch_dip_deg / detect_thresh).clamp(0.0, 1.0));
+            nod.nod_progress =
+                0.85 + 0.15 * (1.0 - (pitch_dip_deg / detect_thresh).clamp(0.0, 1.0));
 
             if nod.dip_hold_secs > NOD_MAX_DIP_DURATION_SECS {
                 // Sustained downward gaze is NOT a nod -> cancel cleanly & allow baseline to adapt.
@@ -484,8 +483,12 @@ mod tests {
             .nod_compliance = mode;
         app.world_mut()
             .resource_mut::<XrInputSnapshot>()
-            .head_world_pose =
-            Transform::from_rotation(Quat::from_euler(EulerRot::YXZ, 0.0, baseline_pitch_deg.to_radians(), 0.0));
+            .head_world_pose = Transform::from_rotation(Quat::from_euler(
+            EulerRot::YXZ,
+            0.0,
+            baseline_pitch_deg.to_radians(),
+            0.0,
+        ));
         app.world_mut()
             .resource_mut::<bevy::state::state::NextState<SessionState>>()
             .set(SessionState::ConditioningActive);

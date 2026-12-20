@@ -341,8 +341,8 @@ impl ComfortConfig {
 
     pub fn step_armrest_height(&mut self, delta_m: f32) {
         if delta_m.is_finite() {
-            self.armrest_height_m = (self.armrest_height_m + delta_m)
-                .clamp(MIN_ARMREST_HEIGHT_M, MAX_ARMREST_HEIGHT_M);
+            self.armrest_height_m =
+                (self.armrest_height_m + delta_m).clamp(MIN_ARMREST_HEIGHT_M, MAX_ARMREST_HEIGHT_M);
         }
     }
 
@@ -980,9 +980,9 @@ pub fn parse_intiface_ws_endpoint(
     allow_non_loopback: bool,
 ) -> Result<(String, u16, String), String> {
     let url = raw_url.trim();
-    let rest = url
-        .strip_prefix("ws://")
-        .ok_or_else(|| "Intiface endpoint must start with ws:// (e.g. ws://127.0.0.1:12345)".to_string())?;
+    let rest = url.strip_prefix("ws://").ok_or_else(|| {
+        "Intiface endpoint must start with ws:// (e.g. ws://127.0.0.1:12345)".to_string()
+    })?;
     let (authority, path) = match rest.find('/') {
         Some(idx) => (&rest[..idx], rest[idx..].to_string()),
         None => (rest, "/".to_string()),
@@ -1194,8 +1194,9 @@ impl UserProfile {
     #[cfg(target_arch = "wasm32")]
     pub fn load_from_path(path: &Path) -> Result<Self, ProfileError> {
         let key = path.to_str().unwrap_or(WEB_PROFILE_STORAGE_KEY);
-        let storage = web_local_storage()
-            .ok_or_else(|| ProfileError::Io(io::Error::other("browser localStorage unavailable")))?;
+        let storage = web_local_storage().ok_or_else(|| {
+            ProfileError::Io(io::Error::other("browser localStorage unavailable"))
+        })?;
         let raw = storage
             .get_item(key)
             .map_err(|_| ProfileError::Io(io::Error::other("localStorage.getItem failed")))?
@@ -1234,8 +1235,9 @@ impl UserProfile {
     pub fn save_to_path(&self, path: &Path) -> Result<(), ProfileError> {
         let key = path.to_str().unwrap_or(WEB_PROFILE_STORAGE_KEY);
         let serialized = self.to_toml_string()?;
-        let storage = web_local_storage()
-            .ok_or_else(|| ProfileError::Io(io::Error::other("browser localStorage unavailable")))?;
+        let storage = web_local_storage().ok_or_else(|| {
+            ProfileError::Io(io::Error::other("browser localStorage unavailable"))
+        })?;
         storage
             .set_item(key, &serialized)
             .map_err(|_| ProfileError::Io(io::Error::other("localStorage.setItem failed")))?;
@@ -1472,7 +1474,10 @@ visor_distance_m = 1.9
         assert_eq!(clean.comfort.max_vignette_strength, 0.85);
         assert_eq!(clean.comfort.armrest_half_width_m, MAX_ARMREST_HALF_WIDTH_M);
         assert_eq!(clean.comfort.armrest_height_m, MIN_ARMREST_HEIGHT_M);
-        assert_eq!(clean.comfort.armrest_forward_z_m, DEFAULT_ARMREST_FORWARD_Z_M);
+        assert_eq!(
+            clean.comfort.armrest_forward_z_m,
+            DEFAULT_ARMREST_FORWARD_Z_M
+        );
         assert_eq!(clean.session_defaults.environment, "clinical_chamber");
         assert_eq!(clean.session_defaults.visualizer_mode, "logarithmic_spiral");
         assert_eq!(clean.session_defaults.visualizer_palette, "clinical_cyan");
@@ -1531,8 +1536,14 @@ enable_linear_actuators = false
     fn mind_drain_defaults_and_ram_only_designation_never_serialize_to_profile() {
         let profile = UserProfile::default();
         assert_eq!(profile.session_defaults.mind_drain, MindDrainMode::Off);
-        assert_eq!(profile.session_defaults.fractionation, FractionationMode::Off);
-        assert_eq!(profile.session_defaults.nod_compliance, NodComplianceMode::Off);
+        assert_eq!(
+            profile.session_defaults.fractionation,
+            FractionationMode::Off
+        );
+        assert_eq!(
+            profile.session_defaults.nod_compliance,
+            NodComplianceMode::Off
+        );
         assert_eq!(
             profile.session_defaults.cognitive_overload,
             CognitiveOverloadMode::Off
@@ -1548,11 +1559,23 @@ enable_linear_actuators = false
         );
 
         let mut desig = SessionDesignationConfig::default();
-        assert_eq!(desig.effective_for_environment("clinical_chamber"), "SUBJECT");
-        assert_eq!(desig.effective_for_environment("dollhouse_salon"), "GOOD DOLL");
+        assert_eq!(
+            desig.effective_for_environment("clinical_chamber"),
+            "SUBJECT"
+        );
+        assert_eq!(
+            desig.effective_for_environment("dollhouse_salon"),
+            "GOOD DOLL"
+        );
         assert_eq!(desig.effective_for_environment("drone_hive"), "UNIT 04");
-        assert_eq!(desig.effective_for_environment("medical_suite"), "PATIENT 09");
-        assert_eq!(desig.effective_for_environment("padded_cell"), "RESIDENT 04");
+        assert_eq!(
+            desig.effective_for_environment("medical_suite"),
+            "PATIENT 09"
+        );
+        assert_eq!(
+            desig.effective_for_environment("padded_cell"),
+            "RESIDENT 04"
+        );
         assert_eq!(desig.effective_for_environment("kennel_cage"), "GOOD PUP");
         assert_eq!(
             desig.effective_for_environment("massage_parlor"),
@@ -1618,7 +1641,10 @@ gaze_punishment_intiface_mode = "aversive_pulse"
         // FEAT-52: Cycle order and strict non-persistence of session-scoped Painful mode.
         assert_eq!(GazePunishmentMode::Off.next(), GazePunishmentMode::Mild);
         assert_eq!(GazePunishmentMode::Mild.next(), GazePunishmentMode::Strict);
-        assert_eq!(GazePunishmentMode::Strict.next(), GazePunishmentMode::Painful);
+        assert_eq!(
+            GazePunishmentMode::Strict.next(),
+            GazePunishmentMode::Painful
+        );
         assert_eq!(GazePunishmentMode::Painful.next(), GazePunishmentMode::Off);
         assert!(GazePunishmentMode::Painful.is_enabled());
         assert!(GazePunishmentMode::Painful.is_painful());

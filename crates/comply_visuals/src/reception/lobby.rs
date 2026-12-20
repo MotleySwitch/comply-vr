@@ -45,13 +45,9 @@ use comply_xr::{
 };
 use tracing::{info, warn};
 
-use crate::file_browser::{
-    BrowserEntryKind, LocalFileBrowserState, NativeFilePickerState,
-};
+use crate::file_browser::{BrowserEntryKind, LocalFileBrowserState, NativeFilePickerState};
 use crate::reception::cli_export::{CliClipboardSink, CliExportSnapshot, format_session_cli_args};
-use crate::reception::layout::{
-    KIOSK_INK_MUTED, KIOSK_INK_OK, KIOSK_INK_PRIMARY, KIOSK_INK_WARN,
-};
+use crate::reception::layout::{KIOSK_INK_MUTED, KIOSK_INK_OK, KIOSK_INK_PRIMARY, KIOSK_INK_WARN};
 use crate::reception::types::{
     ARMREST_CAPTURE_COUNTDOWN_SECS, ARMREST_DUAL_GRIP_HOLD_SECS, ARMREST_MANUAL_STEP_M,
     ArmrestCalibrationState, ArmrestGhostPreview, INTAKE_STUDIO_CLEAR_COLOR, IntakeButtonAction,
@@ -252,7 +248,9 @@ pub fn handle_intake_lobby_interactions(
     mut consent: ResMut<IntakeConsentState>,
     mut events: IntakeActionEvents,
 ) {
-    let is_openxr = backend.as_deref().is_some_and(|b| *b == XrBackendMode::OpenXr);
+    let is_openxr = backend
+        .as_deref()
+        .is_some_and(|b| *b == XrBackendMode::OpenXr);
 
     for (interaction, action, base_color, bg_opt) in &mut interactions {
         if let (Some(base), Some(mut bg)) = (base_color, bg_opt) {
@@ -297,9 +295,8 @@ pub fn handle_intake_lobby_interactions(
                     );
                 } else {
                     picker.open_sidecar_dialog(browser.current_dir.clone());
-                    consent.status_message = Some(
-                        "Select a .comply.toml, .srt, or .lrc sidecar file...".to_string(),
-                    );
+                    consent.status_message =
+                        Some("Select a .comply.toml, .srt, or .lrc sidecar file...".to_string());
                 }
             }
             IntakeButtonAction::BrowserUp => {
@@ -563,8 +560,10 @@ pub fn handle_intake_lobby_interactions(
                     mode: Some(comfort.default_posture),
                     instant: false,
                 });
-                consent.status_message =
-                    Some(format!("Calibrated posture ({:?}).", comfort.default_posture));
+                consent.status_message = Some(format!(
+                    "Calibrated posture ({:?}).",
+                    comfort.default_posture
+                ));
             }
             IntakeButtonAction::ToggleChamberHum => {
                 if let Some(cfg) = ambience.as_deref_mut() {
@@ -617,10 +616,8 @@ pub fn handle_intake_lobby_interactions(
             IntakeButtonAction::CycleMantraStyle => {
                 if let Some(bank) = mantra_bank.as_deref_mut() {
                     bank.style = bank.style.next();
-                    consent.status_message = Some(format!(
-                        "Mantra display style: {}",
-                        bank.style.label()
-                    ));
+                    consent.status_message =
+                        Some(format!("Mantra display style: {}", bank.style.label()));
                 }
             }
             IntakeButtonAction::WizardBack
@@ -904,7 +901,8 @@ pub fn handle_intake_mic_breath_toggle(
                 ));
             }
             IntakeButtonAction::ToggleElasticRestraintHaptics => {
-                comfort.enable_elastic_restraint_haptics = !comfort.enable_elastic_restraint_haptics;
+                comfort.enable_elastic_restraint_haptics =
+                    !comfort.enable_elastic_restraint_haptics;
                 consent.status_message = Some(if comfort.enable_elastic_restraint_haptics {
                     format!(
                         "Elastic restraint pull-back haptics enabled (0% at rest, full stretch {:.2}m).",
@@ -1054,7 +1052,10 @@ pub fn refresh_intake_lobby_labels(
                 } else {
                     "Manual"
                 };
-                format!("Video: {} ({tag})", video_projection.spec.projection.label())
+                format!(
+                    "Video: {} ({tag})",
+                    video_projection.spec.projection.label()
+                )
             }
             IntakeLabel::VideoStereoValue => {
                 format!("Stereo: {}", video_projection.spec.stereo.label())
@@ -1088,7 +1089,10 @@ pub fn refresh_intake_lobby_labels(
                 format!("Focus Lock: {}", session_defaults.focus_lock.label())
             }
             IntakeLabel::GazePunishmentValue => {
-                format!("Gaze Enforcement: {}", session_defaults.gaze_punishment.label())
+                format!(
+                    "Gaze Enforcement: {}",
+                    session_defaults.gaze_punishment.label()
+                )
             }
             IntakeLabel::PainfulPunishmentAckText => {
                 if session_defaults.gaze_punishment == GazePunishmentMode::Painful {
@@ -1220,18 +1224,15 @@ pub fn refresh_intake_lobby_labels(
                     "Mic Breath Sync (Exp): Off".to_string()
                 }
             }
-            IntakeLabel::StereoDesktopModeValue => format!(
-                "3D Glasses: {} [F9]",
-                comfort.stereo_desktop_mode.label()
-            ),
-            IntakeLabel::VrMirrorModeValue => format!(
-                "VR Mirror: {} [F8]",
-                comfort.vr_mirror_mode.label()
-            ),
-            IntakeLabel::VrMirrorFramingValue => format!(
-                "Framing: {} [F7]",
-                comfort.vr_mirror_framing.label()
-            ),
+            IntakeLabel::StereoDesktopModeValue => {
+                format!("3D Glasses: {} [F9]", comfort.stereo_desktop_mode.label())
+            }
+            IntakeLabel::VrMirrorModeValue => {
+                format!("VR Mirror: {} [F8]", comfort.vr_mirror_mode.label())
+            }
+            IntakeLabel::VrMirrorFramingValue => {
+                format!("Framing: {} [F7]", comfort.vr_mirror_framing.label())
+            }
             IntakeLabel::ElasticRestraintHapticsValue => {
                 if comfort.enable_elastic_restraint_haptics {
                     format!(
@@ -1333,15 +1334,10 @@ pub fn refresh_intake_media_status_line(
             .active_backend
             .as_deref()
             .unwrap_or_else(|| comply_media::active_video_backend_summary(info.preference));
-        if media_session
-            .as_ref()
-            .is_some_and(|s| s.kind.is_video())
-        {
+        if media_session.as_ref().is_some_and(|s| s.kind.is_video()) {
             format!("Ready — Video decoder active: {backend_label}.")
         } else {
-            format!(
-                "Ready ({backend_label}). Attach local media or proceed in Open-Ended Mode."
-            )
+            format!("Ready ({backend_label}). Attach local media or proceed in Open-Ended Mode.")
         }
     } else {
         return;
@@ -1475,7 +1471,10 @@ pub fn handle_intake_copy_cli_arguments(
             .map(|v| v.spec)
             .unwrap_or_default();
         let selected_is_video = crate::reception::is_selected_file_video(&params.browser);
-        let photic_active = params.photic_unlock.as_deref().is_some_and(|u| u.unlocked_for_session)
+        let photic_active = params
+            .photic_unlock
+            .as_deref()
+            .is_some_and(|u| u.unlocked_for_session)
             && params.photic_cfg.as_deref().is_some_and(|c| c.enabled);
 
         let snap = CliExportSnapshot {
@@ -1551,14 +1550,8 @@ pub fn handle_intake_copy_cli_arguments(
                 .as_deref()
                 .map(|m| m.style)
                 .unwrap_or_default(),
-            mic_breath_enabled: params
-                .mic_breath
-                .as_deref()
-                .is_some_and(|m| m.enabled),
-            intiface_enabled: params
-                .intiface
-                .as_deref()
-                .is_some_and(|i| i.enabled),
+            mic_breath_enabled: params.mic_breath.as_deref().is_some_and(|m| m.enabled),
+            intiface_enabled: params.intiface.as_deref().is_some_and(|i| i.enabled),
             intiface_endpoint: params
                 .intiface
                 .as_deref()
@@ -1751,8 +1744,10 @@ pub fn handle_intake_photic_controls(
                     );
                 } else {
                     cfg.waveform = cfg.waveform.next();
-                    consent.status_message =
-                        Some(format!("Flashing Headset waveform: {}", cfg.waveform.label()));
+                    consent.status_message = Some(format!(
+                        "Flashing Headset waveform: {}",
+                        cfg.waveform.label()
+                    ));
                 }
             }
             IntakeButtonAction::TogglePhoticBinauralLock => {
@@ -1933,7 +1928,10 @@ pub fn refresh_intake_photic_labels(
                 }
             }
             IntakeLabel::PhoticBrightnessValue => {
-                format!("Bri: {}%", (cfg.clamped_brightness() * 100.0).round() as u32)
+                format!(
+                    "Bri: {}%",
+                    (cfg.clamped_brightness() * 100.0).round() as u32
+                )
             }
             IntakeLabel::PhoticHzValue => format!("{effective_hz:.1} Hz"),
             IntakeLabel::PhoticCautionNotice => {
@@ -2538,7 +2536,9 @@ pub fn handle_intake_form_sections_and_readiness(
                     "Locked"
                 };
                 (
-                    format!("{arrow} ADDENDUM A. FLASHING ENTRAINMENT HEADSET (PSE WAIVER — {badge})"),
+                    format!(
+                        "{arrow} ADDENDUM A. FLASHING ENTRAINMENT HEADSET (PSE WAIVER — {badge})"
+                    ),
                     None,
                 )
             }

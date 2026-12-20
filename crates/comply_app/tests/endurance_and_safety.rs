@@ -55,7 +55,8 @@ use comply_visuals::{
     sync_chamber_audio_and_sfx, upload_nv12_frame_to_back_buffer,
 };
 use comply_xr::{
-    HandSide, PostureCalibration, XrHapticCommand, XrHapticOutputQueue, XrInputSnapshot, XrTelemetry,
+    HandSide, PostureCalibration, XrHapticCommand, XrHapticOutputQueue, XrInputSnapshot,
+    XrTelemetry,
 };
 use ringbuf::HeapRb;
 use ringbuf::traits::{Producer, Split};
@@ -69,7 +70,9 @@ fn build_headless_endurance_app() -> App {
     let mut app = App::new();
     app.insert_resource(ProfilePath(None))
         .insert_resource(ClearColor::default())
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            50,
+        )))
         .init_resource::<Assets<Mesh>>()
         .init_resource::<Assets<StandardMaterial>>()
         .init_resource::<Assets<CrtOscilloscopeMaterial>>()
@@ -225,11 +228,7 @@ fn endurance_90_minute_playback_maintains_sub_20ms_av_sync_and_zero_handle_leaks
 
     // Part 2: 12 repeated full chamber lifecycles across all 3 environments -> zero leaked entities!
     let mut app = build_headless_endurance_app();
-    let baseline_entities = app
-        .world_mut()
-        .query::<Entity>()
-        .iter(app.world())
-        .count();
+    let baseline_entities = app.world_mut().query::<Entity>().iter(app.world()).count();
 
     let env_cycle = [ENV_CLINICAL_CHAMBER, ENV_RETRO_CRT_LAB, ENV_MONOLITH_VOID];
     for cycle in 0..12 {
@@ -277,11 +276,7 @@ fn endurance_90_minute_playback_maintains_sub_20ms_av_sync_and_zero_handle_leaks
         );
     }
 
-    let final_entities = app
-        .world_mut()
-        .query::<Entity>()
-        .iter(app.world())
-        .count();
+    let final_entities = app.world_mut().query::<Entity>().iter(app.world()).count();
     assert_eq!(
         final_entities, baseline_entities,
         "monotonic entity leak detected across 12 full sessions: baseline={baseline_entities}, final={final_entities}"
@@ -318,7 +313,8 @@ fn gpu_pse_limiter_verifies_all_three_tiers_against_adversarial_15hz_strobe() {
     }
 
     // 2. Real GPU `assets/shaders/pse_limiter.wgsl` readback across ALL 3 tiers under 15 Hz strobe!
-    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
+    let instance =
+        wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle_from_env());
     let Some(adapter) =
         futures_lite::future::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
             power_preference: wgpu::PowerPreference::HighPerformance,
@@ -331,10 +327,9 @@ fn gpu_pse_limiter_verifies_all_three_tiers_against_adversarial_15hz_strobe() {
         return;
     };
 
-    let (device, queue) = futures_lite::future::block_on(
-        adapter.request_device(&wgpu::DeviceDescriptor::default()),
-    )
-    .expect("request wgpu device");
+    let (device, queue) =
+        futures_lite::future::block_on(adapter.request_device(&wgpu::DeviceDescriptor::default()))
+            .expect("request wgpu device");
 
     let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
         label: Some("pse_limiter_feat22"),
@@ -415,7 +410,10 @@ fn gpu_pse_limiter_verifies_all_three_tiers_against_adversarial_15hz_strobe() {
         })
     };
 
-    let history_pipe = make_pipe("downsample_and_update_history", wgpu::TextureFormat::Rgba16Float);
+    let history_pipe = make_pipe(
+        "downsample_and_update_history",
+        wgpu::TextureFormat::Rgba16Float,
+    );
     let apply_pipe = make_pipe("apply_pse_limiter", wgpu::TextureFormat::Rgba8Unorm);
     let sampler = device.create_sampler(&wgpu::SamplerDescriptor {
         mag_filter: wgpu::FilterMode::Linear,
@@ -652,7 +650,8 @@ fn gpu_pse_limiter_verifies_all_three_tiers_against_adversarial_15hz_strobe() {
             let _ = device.poll(wgpu::PollType::wait_indefinitely());
             rx.recv().unwrap().unwrap();
             let px = slice.get_mapped_range();
-            let lum = (0.2126 * px[0] as f32 + 0.7152 * px[1] as f32 + 0.0722 * px[2] as f32) / 255.0;
+            let lum =
+                (0.2126 * px[0] as f32 + 0.7152 * px[1] as f32 + 0.0722 * px[2] as f32) / 255.0;
             drop(px);
             readback_buf.unmap();
 
@@ -701,7 +700,9 @@ fn safeword_preemption_one_frame_latency_haptic_cutoff_and_150ms_audio_ramp_down
         app.world_mut()
             .resource_mut::<HapticRouter>()
             .register_sink(mock_sink);
-        app.world_mut().resource_mut::<SafetyConfig>().safeword_hold_ms = 150;
+        app.world_mut()
+            .resource_mut::<SafetyConfig>()
+            .safeword_hold_ms = 150;
 
         // Advance cleanly to `target_state`.
         app.world_mut()
@@ -714,17 +715,22 @@ fn safeword_preemption_one_frame_latency_haptic_cutoff_and_150ms_audio_ramp_down
             app.update();
         }
         if target_state == SessionState::PausedSafeOverlay {
-            app.world_mut()
-                .write_message(RequestSessionTransition::to(SessionState::PausedSafeOverlay));
+            app.world_mut().write_message(RequestSessionTransition::to(
+                SessionState::PausedSafeOverlay,
+            ));
             app.update();
             app.update();
         } else if target_state == SessionState::AwakeningSequence {
-            app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::Aftercare;
+            app.world_mut()
+                .resource_mut::<SessionDefaults>()
+                .end_behavior = EndBehavior::Aftercare;
             app.world_mut().write_message(MediaPlaybackEndedEvent);
             app.update();
             app.update();
         } else if target_state == SessionState::SleepFadeOut {
-            app.world_mut().resource_mut::<SessionDefaults>().end_behavior = EndBehavior::SleepFade;
+            app.world_mut()
+                .resource_mut::<SessionDefaults>()
+                .end_behavior = EndBehavior::SleepFade;
             app.world_mut().write_message(MediaPlaybackEndedEvent);
             app.update();
             app.update();
@@ -770,12 +776,17 @@ fn safeword_preemption_one_frame_latency_haptic_cutoff_and_150ms_audio_ramp_down
         );
         let xr_cmds = app.world().resource::<XrHapticOutputQueue>().drain_all();
         assert!(
-            xr_cmds
-                .iter()
-                .any(|c| matches!(c, XrHapticCommand::Stop { hand: HandSide::Left }))
-                && xr_cmds
-                    .iter()
-                    .any(|c| matches!(c, XrHapticCommand::Stop { hand: HandSide::Right })),
+            xr_cmds.iter().any(|c| matches!(
+                c,
+                XrHapticCommand::Stop {
+                    hand: HandSide::Left
+                }
+            )) && xr_cmds.iter().any(|c| matches!(
+                c,
+                XrHapticCommand::Stop {
+                    hand: HandSide::Right
+                }
+            )),
             "OpenXR Stop commands missing after safeword from {target_state:?}"
         );
     }
@@ -808,14 +819,18 @@ fn safeword_preemption_one_frame_latency_haptic_cutoff_and_150ms_audio_ramp_down
 
     // Trigger mandatory 150ms safety ramp-down.
     control.request_emergency_fade(EMERGENCY_AUDIO_FADE_MS);
-    let fade_frames = ((INTERNAL_SAMPLE_RATE as u64 * EMERGENCY_AUDIO_FADE_MS as u64) / 1_000) as usize;
+    let fade_frames =
+        ((INTERNAL_SAMPLE_RATE as u64 * EMERGENCY_AUDIO_FADE_MS as u64) / 1_000) as usize;
     let mut fade_buf = vec![0.0_f32; (fade_frames + 256) * INTERNAL_CHANNELS];
     processor.render_stereo_48k(&mut fade_buf);
 
     // Confirm monotonic attenuation and exact 0.0 silence after 150ms (+ tiny buffer margin).
     let first_sample = fade_buf[0].abs();
     let mid_sample = fade_buf[(fade_frames / 2) * INTERNAL_CHANNELS].abs();
-    assert!(first_sample > mid_sample, "fade must ramp down monotonically");
+    assert!(
+        first_sample > mid_sample,
+        "fade must ramp down monotonically"
+    );
 
     let post_fade_slice = &fade_buf[(fade_frames + 32) * INTERNAL_CHANNELS..];
     let max_residual = post_fade_slice
@@ -873,8 +888,14 @@ fn pcvr_stereo_frame_budget_geometry_and_4k_nv12_upload_audit() {
             (t, dc)
         };
 
-        assert!(tris < tri_budget, "{env_id} exceeded triangle budget: {tris} >= {tri_budget}");
-        assert!(draw_calls <= 80, "{env_id} draw calls too high for PCVR stereo: {draw_calls}");
+        assert!(
+            tris < tri_budget,
+            "{env_id} exceeded triangle budget: {tris} >= {tri_budget}"
+        );
+        assert!(
+            draw_calls <= 80,
+            "{env_id} draw calls too high for PCVR stereo: {draw_calls}"
+        );
 
         // Measure 30 steady-state ConditioningActive ECS ticks -> average must stay well below 9.5ms!
         let start = Instant::now();
@@ -941,11 +962,23 @@ fn pcvr_stereo_frame_budget_geometry_and_4k_nv12_upload_audit() {
     assert_eq!(front.width, 3840);
     assert_eq!(front.height, 2160);
     assert_eq!(
-        images.get(&front.y_handle).unwrap().data.as_ref().unwrap().len(),
+        images
+            .get(&front.y_handle)
+            .unwrap()
+            .data
+            .as_ref()
+            .unwrap()
+            .len(),
         3840 * 2160
     );
     assert_eq!(
-        images.get(&front.uv_handle).unwrap().data.as_ref().unwrap().len(),
+        images
+            .get(&front.uv_handle)
+            .unwrap()
+            .data
+            .as_ref()
+            .unwrap()
+            .len(),
         3840 * 1080
     );
 
@@ -954,7 +987,9 @@ fn pcvr_stereo_frame_budget_geometry_and_4k_nv12_upload_audit() {
     rec_app
         .insert_resource(ProfilePath(None))
         .insert_resource(ClearColor::default())
-        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(50)))
+        .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+            50,
+        )))
         .init_resource::<Assets<Mesh>>()
         .init_resource::<Assets<StandardMaterial>>()
         .init_resource::<LocalFileBrowserState>()
@@ -967,8 +1002,16 @@ fn pcvr_stereo_frame_budget_geometry_and_4k_nv12_upload_audit() {
         .init_resource::<VisualizerConfig>()
         .init_resource::<PostureCalibration>()
         .init_resource::<bevy::input::ButtonInput<bevy::input::keyboard::KeyCode>>()
-        .add_plugins((TimePlugin, StatesPlugin, ComplySafetyPlugin, ComplyDirectorPlugin))
-        .add_systems(OnEnter(SessionState::IntakeLobby), reception::enter_intake_lobby)
+        .add_plugins((
+            TimePlugin,
+            StatesPlugin,
+            ComplySafetyPlugin,
+            ComplyDirectorPlugin,
+        ))
+        .add_systems(
+            OnEnter(SessionState::IntakeLobby),
+            reception::enter_intake_lobby,
+        )
         .add_systems(
             Update,
             (
@@ -981,7 +1024,10 @@ fn pcvr_stereo_frame_budget_geometry_and_4k_nv12_upload_audit() {
                 .before(ComplySet::DirectorLogic)
                 .run_if(bevy::state::condition::in_state(SessionState::IntakeLobby)),
         )
-        .add_systems(OnExit(SessionState::IntakeLobby), reception::exit_intake_lobby);
+        .add_systems(
+            OnExit(SessionState::IntakeLobby),
+            reception::exit_intake_lobby,
+        );
 
     rec_app.update();
     rec_app.update();

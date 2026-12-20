@@ -50,7 +50,10 @@ impl WsClient {
         }
         let mut stream = connected.ok_or_else(|| {
             last_err.unwrap_or_else(|| {
-                io::Error::new(io::ErrorKind::ConnectionRefused, "could not connect to host")
+                io::Error::new(
+                    io::ErrorKind::ConnectionRefused,
+                    "could not connect to host",
+                )
             })
         })?;
         stream.set_nodelay(true)?;
@@ -121,8 +124,7 @@ impl WsClient {
             let Some((k, v)) = line.split_once(':') else {
                 return false;
             };
-            k.trim().eq_ignore_ascii_case("sec-websocket-accept")
-                && v.trim() == expected_accept
+            k.trim().eq_ignore_ascii_case("sec-websocket-accept") && v.trim() == expected_accept
         });
         if !accept_ok {
             return Err(io::Error::new(

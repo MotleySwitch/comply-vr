@@ -329,7 +329,12 @@ pub fn update_mind_drain(
 
     let (stillness, depth) = conditioning
         .as_deref()
-        .map(|c| (c.stillness_score.clamp(0.0, 1.0), c.shader_depth.clamp(0.0, 1.0)))
+        .map(|c| {
+            (
+                c.stillness_score.clamp(0.0, 1.0),
+                c.shader_depth.clamp(0.0, 1.0),
+            )
+        })
         .unwrap_or((0.75, 0.35));
     let zone = gaze
         .as_deref()
@@ -356,9 +361,9 @@ pub fn update_mind_drain(
         };
         let depth_mul = 1.0 + 0.45 * depth;
         let still_mul = 0.65 + 0.35 * stillness;
-        drain.cognitive_activity =
-            (drain.cognitive_activity - base_rate * depth_mul * still_mul * focus_bonus * dt)
-                .clamp(0.0, 1.0);
+        drain.cognitive_activity = (drain.cognitive_activity
+            - base_rate * depth_mul * still_mul * focus_bonus * dt)
+            .clamp(0.0, 1.0);
     }
 
     // 2. Update 5-stage overwrite tier.
@@ -407,7 +412,9 @@ pub fn update_mind_drain(
         drain.cached_readout_stage = drain.stage;
         drain.cached_readout_inject = inject_desig;
         drain.cached_readout_env.clone_from(&defaults.environment);
-        drain.cached_readout_desig.clone_from(&drain.active_designation);
+        drain
+            .cached_readout_desig
+            .clone_from(&drain.active_designation);
     }
 }
 
@@ -442,9 +449,7 @@ mod tests {
             .add_systems(Update, update_mind_drain);
 
         app.update();
-        app.world_mut()
-            .resource_mut::<SessionDefaults>()
-            .mind_drain = MindDrainMode::Intense;
+        app.world_mut().resource_mut::<SessionDefaults>().mind_drain = MindDrainMode::Intense;
         app.world_mut()
             .resource_mut::<SessionDefaults>()
             .environment = ENV_DRONE_HIVE.to_string();
@@ -497,10 +502,7 @@ mod tests {
         }
 
         // Restless look-away gently bumps cognitive activity back up!
-        let before = app
-            .world()
-            .resource::<MindDrainState>()
-            .cognitive_activity;
+        let before = app.world().resource::<MindDrainState>().cognitive_activity;
         app.world_mut().resource_mut::<GazeCaptureState>().zone = GazeZone::LookAway;
         app.update();
         assert!(

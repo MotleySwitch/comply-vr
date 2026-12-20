@@ -240,9 +240,21 @@ impl PhoticWaveform {
 /// `<= PHOTIC_MAX_RED_EXCESS` (`0.32`) because high-saturation pure-red flashes are the strongest
 /// known photosensitive epilepsy trigger.
 pub fn apply_saturated_red_guard(rgb: [f32; 3]) -> [f32; 3] {
-    let r = if rgb[0].is_finite() { rgb[0].clamp(0.0, 1.0) } else { 0.0 };
-    let g = if rgb[1].is_finite() { rgb[1].clamp(0.0, 1.0) } else { 0.0 };
-    let b = if rgb[2].is_finite() { rgb[2].clamp(0.0, 1.0) } else { 0.0 };
+    let r = if rgb[0].is_finite() {
+        rgb[0].clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let g = if rgb[1].is_finite() {
+        rgb[1].clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    let b = if rgb[2].is_finite() {
+        rgb[2].clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
     let max_gb = g.max(b);
     let safe_r = r.min(max_gb + PHOTIC_MAX_RED_EXCESS);
     [safe_r, g, b]
@@ -386,7 +398,8 @@ mod tests {
     #[test]
     fn photic_bypass_is_ram_only_never_serialized_and_requires_two_step_hold() {
         // UserProfile serialized TOML must NEVER contain any photic unlock / PSE bypass fields.
-        let serialized = toml::to_string_pretty(&UserProfile::default()).expect("serialize profile");
+        let serialized =
+            toml::to_string_pretty(&UserProfile::default()).expect("serialize profile");
         assert!(!serialized.contains("photic"));
         assert!(!serialized.contains("unlocked_for_session"));
         assert!(!serialized.contains("entrainment_headset"));
@@ -459,7 +472,10 @@ mod tests {
     fn entrainment_visor_style_cycles_and_maps_shader_indices() {
         let all = EntrainmentVisorStyle::all();
         assert_eq!(all.len(), 2);
-        assert_eq!(EntrainmentVisorStyle::default(), EntrainmentVisorStyle::ClinicalVisor);
+        assert_eq!(
+            EntrainmentVisorStyle::default(),
+            EntrainmentVisorStyle::ClinicalVisor
+        );
 
         let clinical = EntrainmentVisorStyle::ClinicalVisor;
         let gas_mask = clinical.next();

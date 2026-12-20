@@ -71,11 +71,7 @@ pub fn compute_elastic_restraint_tension(
 
 /// Computes normalized outward pull tension (`0.0..=1.0`) when a tracked VR hand pulls away
 /// from its locked virtual wrist-restraint anchor beyond [`RESTRAINT_SLACK_RADIUS_M`].
-pub fn compute_restraint_pull_tension(
-    hand_pos: Vec3,
-    anchor_pos: Vec3,
-    side: HandSide,
-) -> f32 {
+pub fn compute_restraint_pull_tension(hand_pos: Vec3, anchor_pos: Vec3, side: HandSide) -> f32 {
     let delta = hand_pos - anchor_pos;
     // Favor outward/upward pull away from the armrest restraint while also detecting radial strain.
     let outward_x = match side {
@@ -212,8 +208,16 @@ impl MotionWindowTracker {
                     let delta_angle = crate::calibration::safe_normalize_quat(prev.rotation)
                         .angle_between(crate::calibration::safe_normalize_quat(curr.rotation));
                     let delta_pos = (curr.translation - prev.translation).length();
-                    let ang = if delta_angle.is_finite() { delta_angle / dt } else { 0.0 };
-                    let lin = if delta_pos.is_finite() { delta_pos / dt } else { 0.0 };
+                    let ang = if delta_angle.is_finite() {
+                        delta_angle / dt
+                    } else {
+                        0.0
+                    };
+                    let lin = if delta_pos.is_finite() {
+                        delta_pos / dt
+                    } else {
+                        0.0
+                    };
                     (ang, lin)
                 }
                 None => (0.0, 0.0),
@@ -295,7 +299,8 @@ impl MotionWindowTracker {
             inverse_lerp_clamped(hand_lin_rms, 0.35, 0.03)
         };
 
-        let raw_stillness = (0.55 * ang_score + 0.25 * lin_score + 0.20 * hand_score).clamp(0.0, 1.0);
+        let raw_stillness =
+            (0.55 * ang_score + 0.25 * lin_score + 0.20 * hand_score).clamp(0.0, 1.0);
 
         // Exponential smoothing (tau = 0.6s) gives responsive decay on jitter and gentle rise when calm.
         let alpha = 1.0 - (-dt / 0.6).exp();
@@ -495,12 +500,16 @@ mod tests {
             RESTRAINT_REST_DEADZONE_M,
             DEFAULT_RESTRAINT_MAX_STRETCH_M,
         );
-        assert_eq!(t_dead, 0.0, "micro-movement inside deadzone must remain 0.0");
+        assert_eq!(
+            t_dead, 0.0,
+            "micro-movement inside deadzone must remain 0.0"
+        );
 
         // Monotonic rise with distance + pull_back_dir points back toward rest.
         let mut prev_t = 0.0_f32;
         for step in 1..=10 {
-            let offset_m = RESTRAINT_REST_DEADZONE_M + (step as f32 / 10.0) * DEFAULT_RESTRAINT_MAX_STRETCH_M;
+            let offset_m =
+                RESTRAINT_REST_DEADZONE_M + (step as f32 / 10.0) * DEFAULT_RESTRAINT_MAX_STRETCH_M;
             let hand = rest + Vec3::new(-offset_m, 0.0, 0.0);
             let (dist, tension, dir) = compute_elastic_restraint_tension(
                 hand,
@@ -513,7 +522,10 @@ mod tests {
                 tension > prev_t,
                 "tension must increase strictly monotonically with stretch (step={step}, prev={prev_t}, cur={tension})"
             );
-            assert!((dir - Vec3::X).length() < 1e-4, "pull-back dir must point toward rest");
+            assert!(
+                (dir - Vec3::X).length() < 1e-4,
+                "pull-back dir must point toward rest"
+            );
             prev_t = tension;
         }
         assert!((prev_t - 1.0).abs() < 1e-4);

@@ -208,7 +208,9 @@ mod tests {
         }
         assert!(!app.world().resource::<SafetyConfig>().emergency_triggered);
         assert_eq!(
-            app.world().resource::<SafetyWatchdogState>().triggered_count,
+            app.world()
+                .resource::<SafetyWatchdogState>()
+                .triggered_count,
             0
         );
 
@@ -216,7 +218,9 @@ mod tests {
         app.update();
         assert!(app.world().resource::<SafetyConfig>().emergency_triggered);
         assert_eq!(
-            app.world().resource::<SafetyWatchdogState>().triggered_count,
+            app.world()
+                .resource::<SafetyWatchdogState>()
+                .triggered_count,
             1
         );
         assert_eq!(
@@ -231,13 +235,20 @@ mod tests {
             .iter_current_update_messages()
             .copied()
             .collect();
-        assert_eq!(fades, vec![AudioSafetyFadeCommand { fade_duration_ms: 150 }]);
+        assert_eq!(
+            fades,
+            vec![AudioSafetyFadeCommand {
+                fade_duration_ms: 150
+            }]
+        );
 
         // Keeping chord held must not re-fire while latched.
         app.update();
         app.update();
         assert_eq!(
-            app.world().resource::<SafetyWatchdogState>().triggered_count,
+            app.world()
+                .resource::<SafetyWatchdogState>()
+                .triggered_count,
             1
         );
 

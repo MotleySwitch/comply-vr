@@ -120,10 +120,13 @@ impl GazeCaptureState {
             }
             GazeZone::Drift => {
                 self.look_away_secs = (self.look_away_secs - dt * 2.0).max(0.0);
-                let frac = ((dev - GAZE_DEADZONE_DEG)
-                    / (GAZE_LOOK_AWAY_DEG - GAZE_DEADZONE_DEG))
+                let frac = ((dev - GAZE_DEADZONE_DEG) / (GAZE_LOOK_AWAY_DEG - GAZE_DEADZONE_DEG))
                     .clamp(0.0, 1.0);
-                (max_vig * (0.18 + 0.57 * frac), 0.25 + 0.55 * frac, 1.0 - 0.35 * frac)
+                (
+                    max_vig * (0.18 + 0.57 * frac),
+                    0.25 + 0.55 * frac,
+                    1.0 - 0.35 * frac,
+                )
             }
             GazeZone::LookAway => {
                 self.look_away_secs += dt;
@@ -138,17 +141,17 @@ impl GazeCaptureState {
             0.26
         };
         let vig_alpha = (1.0 - (-dt / vig_tau).exp()).clamp(0.0, 1.0);
-        self.vignette_strength =
-            (self.vignette_strength + (target_vig - self.vignette_strength) * vig_alpha)
-                .clamp(0.0, max_vig);
+        self.vignette_strength = (self.vignette_strength
+            + (target_vig - self.vignette_strength) * vig_alpha)
+            .clamp(0.0, max_vig);
         if target_vig == 0.0 && self.vignette_strength < 0.005 {
             self.vignette_strength = 0.0;
         }
 
         let chev_alpha = (1.0 - (-dt / 0.12).exp()).clamp(0.0, 1.0);
-        self.chevron_intensity =
-            (self.chevron_intensity + (target_chevron - self.chevron_intensity) * chev_alpha)
-                .clamp(0.0, 1.0);
+        self.chevron_intensity = (self.chevron_intensity
+            + (target_chevron - self.chevron_intensity) * chev_alpha)
+            .clamp(0.0, 1.0);
         if target_chevron == 0.0 && self.chevron_intensity < 0.005 {
             self.chevron_intensity = 0.0;
         }
@@ -259,9 +262,15 @@ mod tests {
             gaze.step(0.1, true, &drift_xr, &comfort);
         }
         assert_eq!(gaze.zone, GazeZone::Drift);
-        assert!(gaze.vignette_strength > 0.15 && gaze.vignette_strength <= comfort.max_vignette_strength);
+        assert!(
+            gaze.vignette_strength > 0.15
+                && gaze.vignette_strength <= comfort.max_vignette_strength
+        );
         assert!(gaze.chevron_intensity > 0.4);
-        assert!(gaze.guide_direction.x < -0.95, "guide must point left back to anchor");
+        assert!(
+            gaze.guide_direction.x < -0.95,
+            "guide must point left back to anchor"
+        );
 
         // 3. Look-Away (> 35°): vignette strictly capped & ambience attenuated.
         let away_xr = XrTelemetry {

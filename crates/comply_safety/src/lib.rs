@@ -30,8 +30,8 @@ pub use profile::{
 };
 pub use pse::{HypnoShaderParams, PSE_HISTORY_GRID_SIZE, PseLimiterProfile};
 pub use watchdog::{
-    AudioSafetyFadeCommand, DOUBLE_TAP_WINDOW_SECS, EMERGENCY_AUDIO_FADE_MS,
-    SafewordInputState, SafewordTriggerReason, SafetyWatchdogPlugin, SafetyWatchdogState,
+    AudioSafetyFadeCommand, DOUBLE_TAP_WINDOW_SECS, EMERGENCY_AUDIO_FADE_MS, SafetyWatchdogPlugin,
+    SafetyWatchdogState, SafewordInputState, SafewordTriggerReason,
 };
 
 /// Deterministic ECS execution phases shared across the workspace.

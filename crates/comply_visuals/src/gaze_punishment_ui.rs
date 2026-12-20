@@ -11,7 +11,7 @@ use bevy::ui::{
     AlignItems, BackgroundColor, BorderColor, FlexDirection, GlobalZIndex, JustifyContent, Node,
     PositionType, UiRect, Val,
 };
-use comply_director::{GazePunishmentState, SLEEP_FADE_SUPPRESS_LUMINANCE, LifecycleProgress};
+use comply_director::{GazePunishmentState, LifecycleProgress, SLEEP_FADE_SUPPRESS_LUMINANCE};
 use comply_safety::SafetyConfig;
 
 /// Marker for all entities belonging to the opt-in FEAT-45 look-away admonishment banner.
@@ -77,7 +77,10 @@ pub fn update_gaze_punishment_ui(
     safety: Option<Res<SafetyConfig>>,
     lifecycle: Option<Res<LifecycleProgress>>,
     gaze_punishment: Option<Res<GazePunishmentState>>,
-    mut roots: Query<(&mut Visibility, &mut BackgroundColor, &mut BorderColor), With<GazePunishmentBannerRoot>>,
+    mut roots: Query<
+        (&mut Visibility, &mut BackgroundColor, &mut BorderColor),
+        With<GazePunishmentBannerRoot>,
+    >,
     mut texts: Query<(&mut Text, &mut TextColor), With<GazePunishmentBannerText>>,
 ) {
     let emergency = safety.as_deref().is_some_and(|s| s.emergency_triggered);

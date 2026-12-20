@@ -11,9 +11,7 @@ use bevy::ecs::query::{With, Without};
 use bevy::ecs::resource::Resource;
 use bevy::ecs::schedule::IntoScheduleConfigs;
 use bevy::ecs::system::{Commands, Query, Res, ResMut, SystemParam};
-use bevy::image::{
-    Image, ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor,
-};
+use bevy::image::{Image, ImageAddressMode, ImageFilterMode, ImageSampler, ImageSamplerDescriptor};
 use bevy::input::ButtonInput;
 use bevy::input::mouse::MouseButton;
 use bevy::material::AlphaMode;
@@ -212,9 +210,8 @@ fn create_vr_ui_render_target_image() -> Image {
         target_format,
         RenderAssetUsages::MAIN_WORLD | RenderAssetUsages::RENDER_WORLD,
     );
-    img.texture_descriptor.usage = TextureUsages::TEXTURE_BINDING
-        | TextureUsages::COPY_DST
-        | TextureUsages::RENDER_ATTACHMENT;
+    img.texture_descriptor.usage =
+        TextureUsages::TEXTURE_BINDING | TextureUsages::COPY_DST | TextureUsages::RENDER_ATTACHMENT;
     img.sampler = ImageSampler::Descriptor(ImageSamplerDescriptor {
         mag_filter: ImageFilterMode::Linear,
         min_filter: ImageFilterMode::Linear,
@@ -444,7 +441,10 @@ pub fn update_vr_ui_laser_interactions(
     mouse: Option<Res<ButtonInput<MouseButton>>>,
     root_q: Query<&Transform, With<RigRoot>>,
     head_q: Query<&Transform, (With<RigHead>, Without<RigRoot>, Without<VrWorldUiPanel>)>,
-    hand_q: Query<(&RigHand, &Transform), (Without<RigRoot>, Without<RigHead>, Without<VrWorldUiPanel>)>,
+    hand_q: Query<
+        (&RigHand, &Transform),
+        (Without<RigRoot>, Without<RigHead>, Without<VrWorldUiPanel>),
+    >,
     panels: Query<(&VrWorldUiPanel, &Transform, &Visibility)>,
     ui_stack: Option<Res<UiStack>>,
     mut pointer: ResMut<VrUiPointerState>,
@@ -568,7 +568,8 @@ pub fn update_vr_ui_laser_interactions(
             {
                 let u = (local_tip.x / panel.width_m + 0.5).clamp(0.0, 1.0);
                 let v = (0.5 - local_tip.y / panel.height_m).clamp(0.0, 1.0);
-                let hit_w = panel_tf.translation + panel_tf.rotation * Vec3::new(local_tip.x, local_tip.y, 0.0);
+                let hit_w = panel_tf.translation
+                    + panel_tf.rotation * Vec3::new(local_tip.x, local_tip.y, 0.0);
                 poke_hit = Some((hit_w, Vec2::new(u, v), 0.045));
                 poke_touching = true;
             }
@@ -682,15 +683,27 @@ fn update_vr_laser_visuals(
     state: Option<Res<State<SessionState>>>,
     mut beams: Query<
         (&mut Transform, &mut Visibility),
-        (With<VrLaserBeam>, Without<VrLaserReticle>, Without<VrClipboardStylus>),
+        (
+            With<VrLaserBeam>,
+            Without<VrLaserReticle>,
+            Without<VrClipboardStylus>,
+        ),
     >,
     mut reticles: Query<
         (&mut Transform, &mut Visibility),
-        (With<VrLaserReticle>, Without<VrLaserBeam>, Without<VrClipboardStylus>),
+        (
+            With<VrLaserReticle>,
+            Without<VrLaserBeam>,
+            Without<VrClipboardStylus>,
+        ),
     >,
     mut styluses: Query<
         (&mut Transform, &mut Visibility),
-        (With<VrClipboardStylus>, Without<VrLaserBeam>, Without<VrLaserReticle>),
+        (
+            With<VrClipboardStylus>,
+            Without<VrLaserBeam>,
+            Without<VrLaserReticle>,
+        ),
     >,
 ) {
     if !backend.is_some_and(|b| *b == XrBackendMode::OpenXr) {
@@ -702,7 +715,9 @@ fn update_vr_laser_visuals(
     let in_interactive_menu = state.as_deref().is_none_or(|s| {
         !matches!(
             *s.get(),
-            SessionState::ConditioningActive | SessionState::SleepFadeOut | SessionState::AwakeningSequence
+            SessionState::ConditioningActive
+                | SessionState::SleepFadeOut
+                | SessionState::AwakeningSequence
         )
     });
     let show_pointer = has_controller && (in_interactive_menu || pointer.hovering_button);
@@ -788,26 +803,17 @@ mod tests {
         // Ray aimed at top-left quadrant maps to u < 0.5, v < 0.5.
         let target_tl = Vec3::new(-0.535, 1.35 + 0.30, -2.04);
         let dir_tl = (target_tl - Vec3::new(0.0, 1.35, 0.0)).normalize();
-        let (_, uv_tl, _) = intersect_ray_with_ui_panel(
-            Vec3::new(0.0, 1.35, 0.0),
-            dir_tl,
-            panel_tf,
-            2.14,
-            1.20,
-        )
-        .expect("top-left hit");
+        let (_, uv_tl, _) =
+            intersect_ray_with_ui_panel(Vec3::new(0.0, 1.35, 0.0), dir_tl, panel_tf, 2.14, 1.20)
+                .expect("top-left hit");
         assert!((uv_tl.x - 0.25).abs() < 1e-3);
         assert!((uv_tl.y - 0.25).abs() < 1e-3);
 
         // Ray pointing away (+Z) must not intersect.
-        assert!(intersect_ray_with_ui_panel(
-            Vec3::new(0.0, 1.35, 0.0),
-            Vec3::Z,
-            panel_tf,
-            2.14,
-            1.20,
-        )
-        .is_none());
+        assert!(
+            intersect_ray_with_ui_panel(Vec3::new(0.0, 1.35, 0.0), Vec3::Z, panel_tf, 2.14, 1.20,)
+                .is_none()
+        );
     }
 
     #[test]
@@ -894,7 +900,8 @@ mod tests {
     }
 
     #[test]
-    fn vr_panel_matches_tilted_clipboard_in_lobby_restores_distant_visor_and_supports_stylus_poke() {
+    fn vr_panel_matches_tilted_clipboard_in_lobby_restores_distant_visor_and_supports_stylus_poke()
+    {
         use bevy::state::app::{AppExtStates, StatesPlugin};
         use bevy::state::state::NextState;
         use comply_safety::ProfilePath;
@@ -982,8 +989,15 @@ mod tests {
         app.update();
         app.update();
 
-        let clip_pose = app.world().resource::<ReceptionClipboardState>().current_pose;
-        let panel_comp = *app.world().entity(panel_entity).get::<VrWorldUiPanel>().unwrap();
+        let clip_pose = app
+            .world()
+            .resource::<ReceptionClipboardState>()
+            .current_pose;
+        let panel_comp = *app
+            .world()
+            .entity(panel_entity)
+            .get::<VrWorldUiPanel>()
+            .unwrap();
         let panel_tf = *app.world().entity(panel_entity).get::<Transform>().unwrap();
         assert!((panel_comp.width_m - CLIPBOARD_SHEET_WIDTH_M).abs() < 1e-4);
         assert!((panel_tf.translation - clip_pose.translation).length() < 1e-4);
@@ -1026,14 +1040,24 @@ mod tests {
             Visibility::Hidden
         );
         assert_eq!(
-            *app.world().entity(stylus_entity).get::<Visibility>().unwrap(),
+            *app.world()
+                .entity(stylus_entity)
+                .get::<Visibility>()
+                .unwrap(),
             Visibility::Inherited
         );
         assert_eq!(
-            *app.world().entity(reticle_entity).get::<Visibility>().unwrap(),
+            *app.world()
+                .entity(reticle_entity)
+                .get::<Visibility>()
+                .unwrap(),
             Visibility::Inherited
         );
-        let reticle_tf = *app.world().entity(reticle_entity).get::<Transform>().unwrap();
+        let reticle_tf = *app
+            .world()
+            .entity(reticle_entity)
+            .get::<Transform>()
+            .unwrap();
         let reticle_offset = reticle_tf.translation - panel_tf.translation;
         assert!(
             reticle_offset.dot(panel_normal) > 0.002 && reticle_offset.length() < 0.01,
@@ -1041,8 +1065,11 @@ mod tests {
         );
 
         // 3. Bring stylus tip to <= 0.01m of paper surface -> direct poke tap fires button + 25ms haptic tick!
-        app.world_mut().resource_mut::<XrInputSnapshot>().right.world_pose.translation =
-            panel_tf.translation + panel_normal * 0.055;
+        app.world_mut()
+            .resource_mut::<XrInputSnapshot>()
+            .right
+            .world_pose
+            .translation = panel_tf.translation + panel_normal * 0.055;
         app.update();
 
         let haptics = app.world().resource::<XrHapticOutputQueue>().drain_all();
@@ -1054,7 +1081,9 @@ mod tests {
             .copied()
             .collect();
         assert!(
-            transitions.iter().any(|t| t.target == SessionState::IntakeLobby),
+            transitions
+                .iter()
+                .any(|t| t.target == SessionState::IntakeLobby),
             "stylus surface poke must click hovered button"
         );
 
@@ -1064,7 +1093,11 @@ mod tests {
             .set(SessionState::ConditioningActive);
         app.update();
         app.update();
-        let restored_comp = *app.world().entity(panel_entity).get::<VrWorldUiPanel>().unwrap();
+        let restored_comp = *app
+            .world()
+            .entity(panel_entity)
+            .get::<VrWorldUiPanel>()
+            .unwrap();
         let restored_tf = *app.world().entity(panel_entity).get::<Transform>().unwrap();
         assert!((restored_comp.width_m - VR_UI_PANEL_WIDTH_M).abs() < 1e-4);
         assert_eq!(restored_tf.rotation, Quat::IDENTITY);

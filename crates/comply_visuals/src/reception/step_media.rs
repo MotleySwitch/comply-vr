@@ -5,18 +5,13 @@ use bevy::ecs::entity::Entity;
 use bevy::ecs::hierarchy::ChildOf;
 use bevy::ecs::system::Commands;
 use bevy::text::{FontSize, TextColor, TextFont};
-use bevy::ui::widget::{Button, Text};
 #[cfg(not(target_arch = "wasm32"))]
 use bevy::ui::AlignItems;
-use bevy::ui::{
-    BackgroundColor, BorderColor, Display, FlexDirection, FlexWrap, Node, UiRect, Val,
-};
+use bevy::ui::widget::{Button, Text};
+use bevy::ui::{BackgroundColor, BorderColor, Display, FlexDirection, FlexWrap, Node, UiRect, Val};
 
 #[cfg(not(target_arch = "wasm32"))]
 use crate::file_browser::BROWSER_PAGE_SIZE;
-use crate::reception::types::{
-    IntakeButtonAction, IntakeButtonBaseColor, IntakeLabel, IntakeLobbyEntity,
-};
 use crate::reception::layout::{
     KIOSK_ACCENT_TEAL, KIOSK_ACCENT_TEAL_SOFT, KIOSK_FIELD_BG, KIOSK_INK_MUTED, KIOSK_INK_PRIMARY,
     KIOSK_PAPER_BG, KIOSK_RULE_BORDER, spawn_kiosk_action_button, spawn_kiosk_button_tagged,
@@ -25,6 +20,9 @@ use crate::reception::layout::{
 use crate::reception::state::{
     MediaSourceChoice, ReceptionLocalMediaPanel, ReceptionMediaChoiceCard,
     ReceptionVideoFormatBlock,
+};
+use crate::reception::types::{
+    IntakeButtonAction, IntakeButtonBaseColor, IntakeLabel, IntakeLobbyEntity,
 };
 
 /// Step 2: Session Media choice (Open-Ended Mode vs Local Multi-Drive / Web BYOM) + conditional video overrides.

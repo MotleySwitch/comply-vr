@@ -101,9 +101,10 @@ pub fn enter_focus_lock_visuals(
     ));
 
     // 2. Subtle inner aim dot on focal plane.
-    let dot_mesh: Mesh = Sphere::new(0.013).mesh().ico(2).unwrap_or_else(|_| {
-        build_beveled_cuboid(Vec3::splat(0.022), 0.005)
-    });
+    let dot_mesh: Mesh = Sphere::new(0.013)
+        .mesh()
+        .ico(2)
+        .unwrap_or_else(|_| build_beveled_cuboid(Vec3::splat(0.022), 0.005));
     commands.spawn((
         FocusLockVisualEntity,
         FocusLockAimDotEntity {
@@ -150,11 +151,17 @@ pub fn update_focus_lock_visuals(
     mut materials: Option<ResMut<Assets<StandardMaterial>>>,
     mut rings: Query<
         (&FocusLockRingEntity, &mut Transform, &mut Visibility),
-        (Without<FocusLockAimDotEntity>, Without<FocusLockChevronEntity>),
+        (
+            Without<FocusLockAimDotEntity>,
+            Without<FocusLockChevronEntity>,
+        ),
     >,
     mut dots: Query<
         (&FocusLockAimDotEntity, &mut Transform, &mut Visibility),
-        (Without<FocusLockRingEntity>, Without<FocusLockChevronEntity>),
+        (
+            Without<FocusLockRingEntity>,
+            Without<FocusLockChevronEntity>,
+        ),
     >,
     mut chevrons: Query<
         (&FocusLockChevronEntity, &mut Transform, &mut Visibility),
@@ -165,7 +172,9 @@ pub fn update_focus_lock_visuals(
         .as_deref()
         .map(|l| l.luminance_scale.clamp(0.0, 1.0))
         .unwrap_or(1.0);
-    let fl_opt = focus_lock.as_deref().filter(|f| f.active && !safety.emergency_triggered && lum >= 0.85);
+    let fl_opt = focus_lock
+        .as_deref()
+        .filter(|f| f.active && !safety.emergency_triggered && lum >= 0.85);
 
     if let Some(reader) = milestones.as_mut() {
         for _ in reader.read() {
@@ -218,7 +227,8 @@ pub fn update_focus_lock_visuals(
         ForcedFocusLockMode::Off => 1.0,
     };
     let pulse_scale = mode_scale * (1.0 + 0.14 * fl.reacquire_pulse);
-    let ring_alpha = (0.68 + 0.24 * fl.compliance_score + 0.20 * fl.reacquire_pulse).clamp(0.0, 0.96) * lum;
+    let ring_alpha =
+        (0.68 + 0.24 * fl.compliance_score + 0.20 * fl.reacquire_pulse).clamp(0.0, 0.96) * lum;
     let ring_glow = (0.70 + 0.55 * (fl.depth_rate_bonus / 0.25) + 0.65 * fl.reacquire_pulse) * lum;
 
     for (ring, mut tf, mut vis) in &mut rings {
@@ -255,7 +265,8 @@ pub fn update_focus_lock_visuals(
         }
     }
 
-    let show_chevron = !fl.locked_on && fl.correction_intensity > 0.10 && fl.guide_dir_2d.length_squared() > 1e-4;
+    let show_chevron =
+        !fl.locked_on && fl.correction_intensity > 0.10 && fl.guide_dir_2d.length_squared() > 1e-4;
     for (chev, mut tf, mut vis) in &mut chevrons {
         let desired = if show_chevron {
             Visibility::Inherited

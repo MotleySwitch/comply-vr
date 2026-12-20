@@ -27,8 +27,8 @@ use bevy::render::render_resource::{
     Operations, PipelineCache, PrimitiveState, RenderPassColorAttachment, RenderPassDescriptor,
     RenderPipelineDescriptor, Sampler, SamplerBindingType, SamplerDescriptor, ShaderStages,
     ShaderType, SpecializedRenderPipeline, SpecializedRenderPipelines, TexelCopyBufferLayout,
-    Texture, TextureDescriptor, TextureDimension, TextureFormat, TextureSampleType,
-    TextureUsages, TextureView, TextureViewDescriptor, VertexState,
+    Texture, TextureDescriptor, TextureDimension, TextureFormat, TextureSampleType, TextureUsages,
+    TextureView, TextureViewDescriptor, VertexState,
 };
 use bevy::render::renderer::{RenderContext, RenderDevice, RenderQueue, ViewQuery};
 use bevy::render::view::ViewTarget;
@@ -110,8 +110,18 @@ pub fn compute_vr_mirror_sample_uv(
 
     let (hand, local_uv, effective_win_aspect, optical_center) = match mode {
         VrMirrorMode::Off => return None,
-        VrMirrorMode::LeftEye => (HandSide::Left, uv, da, left_center.clamp(Vec2::ZERO, Vec2::ONE)),
-        VrMirrorMode::RightEye => (HandSide::Right, uv, da, right_center.clamp(Vec2::ZERO, Vec2::ONE)),
+        VrMirrorMode::LeftEye => (
+            HandSide::Left,
+            uv,
+            da,
+            left_center.clamp(Vec2::ZERO, Vec2::ONE),
+        ),
+        VrMirrorMode::RightEye => (
+            HandSide::Right,
+            uv,
+            da,
+            right_center.clamp(Vec2::ZERO, Vec2::ONE),
+        ),
         VrMirrorMode::StereoBoth => {
             if (uv.x - 0.5).abs() < 0.0012 {
                 return None;
@@ -153,9 +163,15 @@ pub fn compute_vr_mirror_sample_uv(
         }
         VrMirrorFraming::FitFullEye => {
             let (rx, ry) = if effective_win_aspect >= sa {
-                ((local_uv.x - 0.5) * (effective_win_aspect / sa) + 0.5, local_uv.y)
+                (
+                    (local_uv.x - 0.5) * (effective_win_aspect / sa) + 0.5,
+                    local_uv.y,
+                )
             } else {
-                (local_uv.x, (local_uv.y - 0.5) * (sa / effective_win_aspect) + 0.5)
+                (
+                    local_uv.x,
+                    (local_uv.y - 0.5) * (sa / effective_win_aspect) + 0.5,
+                )
             };
             if (0.0..=1.0).contains(&rx) && (0.0..=1.0).contains(&ry) {
                 Some((hand, Vec2::new(rx, ry)))
@@ -793,12 +809,7 @@ fn vr_mirror_present_post_process(
     let bind_group = ctx.render_device().create_bind_group(
         "vr_mirror_present_bind_group",
         &pipeline_cache.get_bind_group_layout(&pipeline.present_layout),
-        &BindGroupEntries::sequential((
-            left_view,
-            &pipeline.sampler,
-            right_view,
-            uniform_binding,
-        )),
+        &BindGroupEntries::sequential((left_view, &pipeline.sampler, right_view, uniform_binding)),
     );
 
     let mut pass = ctx.begin_tracked_render_pass(RenderPassDescriptor {
@@ -941,7 +952,10 @@ mod tests {
             .init_resource::<VrMirrorCameraState>()
             .init_resource::<ButtonInput<KeyCode>>()
             .add_systems(Startup, setup_vr_mirror_camera)
-            .add_systems(Update, (handle_vr_mirror_hotkeys, sync_vr_mirror_state).chain());
+            .add_systems(
+                Update,
+                (handle_vr_mirror_hotkeys, sync_vr_mirror_state).chain(),
+            );
         desktop_app.update();
         assert_eq!(
             desktop_app
@@ -957,7 +971,10 @@ mod tests {
             .press(KeyCode::F8);
         desktop_app.update();
         assert_eq!(
-            desktop_app.world().resource::<ComfortConfig>().vr_mirror_mode,
+            desktop_app
+                .world()
+                .resource::<ComfortConfig>()
+                .vr_mirror_mode,
             VrMirrorMode::LeftEye
         );
 
@@ -976,7 +993,10 @@ mod tests {
             .init_resource::<VrMirrorCameraState>()
             .init_resource::<ButtonInput<KeyCode>>()
             .add_systems(Startup, setup_vr_mirror_camera)
-            .add_systems(Update, (handle_vr_mirror_hotkeys, sync_vr_mirror_state).chain());
+            .add_systems(
+                Update,
+                (handle_vr_mirror_hotkeys, sync_vr_mirror_state).chain(),
+            );
 
         let win_entity = xr_app
             .world_mut()
@@ -1056,16 +1076,40 @@ mod tests {
             xr_app.world().resource::<ComfortConfig>().vr_mirror_mode,
             VrMirrorMode::RightEye
         );
-        assert!(!xr_app.world().get::<VrMirrorCaptureSource>(eye_l).unwrap().active);
-        assert!(xr_app.world().get::<VrMirrorCaptureSource>(eye_r).unwrap().active);
+        assert!(
+            !xr_app
+                .world()
+                .get::<VrMirrorCaptureSource>(eye_l)
+                .unwrap()
+                .active
+        );
+        assert!(
+            xr_app
+                .world()
+                .get::<VrMirrorCaptureSource>(eye_r)
+                .unwrap()
+                .active
+        );
 
         press_f8(&mut xr_app);
         assert_eq!(
             xr_app.world().resource::<ComfortConfig>().vr_mirror_mode,
             VrMirrorMode::StereoBoth
         );
-        assert!(xr_app.world().get::<VrMirrorCaptureSource>(eye_l).unwrap().active);
-        assert!(xr_app.world().get::<VrMirrorCaptureSource>(eye_r).unwrap().active);
+        assert!(
+            xr_app
+                .world()
+                .get::<VrMirrorCaptureSource>(eye_l)
+                .unwrap()
+                .active
+        );
+        assert!(
+            xr_app
+                .world()
+                .get::<VrMirrorCaptureSource>(eye_r)
+                .unwrap()
+                .active
+        );
 
         // Off -> captures stop immediately, camera flushes 3 privacy blank frames then deactivates.
         press_f8(&mut xr_app);
@@ -1073,8 +1117,20 @@ mod tests {
             xr_app.world().resource::<ComfortConfig>().vr_mirror_mode,
             VrMirrorMode::Off
         );
-        assert!(!xr_app.world().get::<VrMirrorCaptureSource>(eye_l).unwrap().active);
-        assert!(!xr_app.world().get::<VrMirrorCaptureSource>(eye_r).unwrap().active);
+        assert!(
+            !xr_app
+                .world()
+                .get::<VrMirrorCaptureSource>(eye_l)
+                .unwrap()
+                .active
+        );
+        assert!(
+            !xr_app
+                .world()
+                .get::<VrMirrorCaptureSource>(eye_r)
+                .unwrap()
+                .active
+        );
         for _ in 0..3 {
             xr_app.update();
         }
@@ -1092,7 +1148,13 @@ mod tests {
             xr_app.world().resource::<ComfortConfig>().vr_mirror_mode,
             VrMirrorMode::LeftEye
         );
-        assert!(xr_app.world().get::<Camera>(mirror_entity).unwrap().is_active);
+        assert!(
+            xr_app
+                .world()
+                .get::<Camera>(mirror_entity)
+                .unwrap()
+                .is_active
+        );
         let _ = xr_app
             .world_mut()
             .run_system_once(move |mut w: Query<&mut Window>| {
@@ -1101,7 +1163,13 @@ mod tests {
                 }
             });
         xr_app.update();
-        assert!(!xr_app.world().get::<VrMirrorCaptureSource>(eye_l).unwrap().active);
+        assert!(
+            !xr_app
+                .world()
+                .get::<VrMirrorCaptureSource>(eye_l)
+                .unwrap()
+                .active
+        );
         assert!(
             !xr_app
                 .world()
@@ -1139,7 +1207,12 @@ mod tests {
             .id();
 
         app.update();
-        assert!(app.world().get::<VrMirrorCaptureSource>(eye_l).unwrap().active);
+        assert!(
+            app.world()
+                .get::<VrMirrorCaptureSource>(eye_l)
+                .unwrap()
+                .active
+        );
 
         // Headset removed -> should_render becomes false: eye capture stops immediately while mirror
         // remains active in dimmed 0.42x standby showing the last valid frame.
@@ -1169,7 +1242,12 @@ mod tests {
             .resource_mut::<XrMirrorRuntimeState>()
             .should_render = true;
         app.update();
-        assert!(app.world().get::<VrMirrorCaptureSource>(eye_l).unwrap().active);
+        assert!(
+            app.world()
+                .get::<VrMirrorCaptureSource>(eye_l)
+                .unwrap()
+                .active
+        );
     }
 
     #[test]
@@ -1525,8 +1603,14 @@ mod tests {
         });
         let left_px = sample_px(&stereo, 16, 8);
         let right_px = sample_px(&stereo, 48, 8);
-        assert!(left_px[0] > 180 && left_px[2] < 60, "expected red left eye: {left_px:?}");
-        assert!(right_px[2] > 180 && right_px[0] < 60, "expected blue right eye: {right_px:?}");
+        assert!(
+            left_px[0] > 180 && left_px[2] < 60,
+            "expected red left eye: {left_px:?}"
+        );
+        assert!(
+            right_px[2] > 180 && right_px[0] < 60,
+            "expected blue right eye: {right_px:?}"
+        );
 
         // RightEye + FitFullEye on wide aspect -> edge pillarbox matte dark, center blue.
         let fit = render_and_read(VrMirrorUniform {
@@ -1536,7 +1620,10 @@ mod tests {
         let pillar = sample_px(&fit, 2, 8);
         let center_r = sample_px(&fit, 32, 8);
         assert!(pillar[2] < 30, "expected dark pillarbox: {pillar:?}");
-        assert!(center_r[2] > 180, "expected blue eye in center: {center_r:?}");
+        assert!(
+            center_r[2] > 180,
+            "expected blue eye in center: {center_r:?}"
+        );
 
         // Off mode -> uniform dark privacy matte across entire frame.
         let off = render_and_read(VrMirrorUniform {

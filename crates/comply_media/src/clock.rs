@@ -113,11 +113,7 @@ impl MediaClock {
     }
 
     pub fn set_position_secs(&self, secs: f64) {
-        let clamped = if secs.is_finite() {
-            secs.max(0.0)
-        } else {
-            0.0
-        };
+        let clamped = if secs.is_finite() { secs.max(0.0) } else { 0.0 };
         let frames = (clamped * self.sample_rate() as f64).round() as u64;
         self.inner.played_frames.store(frames, Ordering::Release);
     }

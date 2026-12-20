@@ -4,17 +4,19 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 #[cfg(not(target_arch = "wasm32"))]
 use std::sync::mpsc;
-#[cfg(not(target_arch = "wasm32"))]
-use std::thread;
 #[cfg(target_arch = "wasm32")]
 use std::sync::{
     Arc,
     atomic::{AtomicBool, Ordering},
 };
+#[cfg(not(target_arch = "wasm32"))]
+use std::thread;
 
 use bevy::ecs::resource::Resource;
 #[cfg(not(target_arch = "wasm32"))]
-use comply_media::{SUPPORTED_AUDIO_EXTENSIONS, SUPPORTED_SIDECAR_EXTENSIONS, SUPPORTED_VIDEO_EXTENSIONS};
+use comply_media::{
+    SUPPORTED_AUDIO_EXTENSIONS, SUPPORTED_SIDECAR_EXTENSIONS, SUPPORTED_VIDEO_EXTENSIONS,
+};
 #[cfg(target_arch = "wasm32")]
 use comply_media::{SUPPORTED_AUDIO_EXTENSIONS, SUPPORTED_VIDEO_EXTENSIONS};
 use comply_media::{SidecarKind, is_supported_sidecar_filename, sidecar_kind_from_filename};
@@ -168,7 +170,8 @@ impl LocalFileBrowserState {
             if self.viewing_drives {
                 self.entries = discover_root_devices();
                 if self.entries.is_empty() {
-                    self.last_error = Some("No accessible storage drives or devices found.".to_string());
+                    self.last_error =
+                        Some("No accessible storage drives or devices found.".to_string());
                 }
                 let max_page = self.total_pages().saturating_sub(1);
                 self.page = self.page.min(max_page);
@@ -314,19 +317,17 @@ impl LocalFileBrowserState {
         }
         #[cfg(not(target_arch = "wasm32"))]
         {
-            self.selected_web_video_url
-                .clone()
-                .or_else(|| {
-                    self.selected_is_web_video.then(|| {
-                        let name = self
-                            .selected_file
-                            .as_ref()
-                            .and_then(|p| p.file_name())
-                            .map(|n| n.to_string_lossy().into_owned())
-                            .unwrap_or_else(|| "local_video.mp4".to_string());
-                        format!("blob:local/{name}")
-                    })
+            self.selected_web_video_url.clone().or_else(|| {
+                self.selected_is_web_video.then(|| {
+                    let name = self
+                        .selected_file
+                        .as_ref()
+                        .and_then(|p| p.file_name())
+                        .map(|n| n.to_string_lossy().into_owned())
+                        .unwrap_or_else(|| "local_video.mp4".to_string());
+                    format!("blob:local/{name}")
                 })
+            })
         }
     }
 
@@ -343,12 +344,13 @@ impl LocalFileBrowserState {
         }
         self.attached_sidecars.push((name, contents));
         // Keep stable display order: .comply.toml first, then .srt, then .lrc.
-        self.attached_sidecars.sort_by_key(|(n, _)| match sidecar_kind_from_filename(n) {
-            Some(SidecarKind::ComplyToml) => 0u8,
-            Some(SidecarKind::Srt) => 1u8,
-            Some(SidecarKind::Lrc) => 2u8,
-            _ => 3u8,
-        });
+        self.attached_sidecars
+            .sort_by_key(|(n, _)| match sidecar_kind_from_filename(n) {
+                Some(SidecarKind::ComplyToml) => 0u8,
+                Some(SidecarKind::Srt) => 1u8,
+                Some(SidecarKind::Lrc) => 2u8,
+                _ => 3u8,
+            });
         self.last_error = None;
     }
 
@@ -489,7 +491,9 @@ fn read_web_file_list(files: web_sys::FileList, inbox: Arc<Mutex<Vec<PickedLocal
                 let picked = match wasm_bindgen_futures::JsFuture::from(promise).await {
                     Ok(js_val) => match js_val.as_string() {
                         Some(contents) => PickedLocalFile::SidecarText { name, contents },
-                        None => PickedLocalFile::Error(format!("Failed decoding UTF-8 text from '{name}'")),
+                        None => PickedLocalFile::Error(format!(
+                            "Failed decoding UTF-8 text from '{name}'"
+                        )),
                     },
                     Err(err) => PickedLocalFile::Error(format!("Failed reading '{name}': {err:?}")),
                 };
@@ -513,7 +517,9 @@ fn read_web_file_list(files: web_sys::FileList, inbox: Arc<Mutex<Vec<PickedLocal
                             let bytes = js_sys::Uint8Array::new(&buf).to_vec();
                             PickedLocalFile::AudioBytes { name, bytes }
                         }
-                        Err(err) => PickedLocalFile::Error(format!("Unexpected ArrayBuffer for '{name}': {err:?}")),
+                        Err(err) => PickedLocalFile::Error(format!(
+                            "Unexpected ArrayBuffer for '{name}': {err:?}"
+                        )),
                     },
                     Err(err) => PickedLocalFile::Error(format!("Failed reading '{name}': {err:?}")),
                 };
@@ -594,13 +600,12 @@ impl NativeFilePickerState {
                 return;
             };
 
-            let dragover_cb = Closure::<dyn FnMut(web_sys::Event)>::new(move |ev: web_sys::Event| {
-                ev.prevent_default();
-            });
-            let _ = window.add_event_listener_with_callback(
-                "dragover",
-                dragover_cb.as_ref().unchecked_ref(),
-            );
+            let dragover_cb =
+                Closure::<dyn FnMut(web_sys::Event)>::new(move |ev: web_sys::Event| {
+                    ev.prevent_default();
+                });
+            let _ = window
+                .add_event_listener_with_callback("dragover", dragover_cb.as_ref().unchecked_ref());
 
             let inbox = Arc::clone(&self.web_inbox);
             let drop_cb = Closure::<dyn FnMut(web_sys::Event)>::new(move |ev: web_sys::Event| {
@@ -612,7 +617,8 @@ impl NativeFilePickerState {
                     read_web_file_list(files, Arc::clone(&inbox));
                 }
             });
-            let _ = window.add_event_listener_with_callback("drop", drop_cb.as_ref().unchecked_ref());
+            let _ =
+                window.add_event_listener_with_callback("drop", drop_cb.as_ref().unchecked_ref());
 
             WEB_DROP_CLOSURES.with(|list| {
                 let mut list = list.borrow_mut();
@@ -780,7 +786,9 @@ impl NativeFilePickerState {
                 }
                 Ok(None) | Err(mpsc::TryRecvError::Disconnected) => {
                     *guard = None;
-                    vec![PickedLocalFile::Error("Sidecar picker cancelled.".to_string())]
+                    vec![PickedLocalFile::Error(
+                        "Sidecar picker cancelled.".to_string(),
+                    )]
                 }
                 Err(mpsc::TryRecvError::Empty) => Vec::new(),
             }
@@ -869,7 +877,11 @@ pub fn discover_root_devices() -> Vec<BrowserEntry> {
 
         for mount_base in ["/Volumes", "/mnt", "/media"] {
             if let Ok(iter) = fs::read_dir(mount_base) {
-                let mut children: Vec<_> = iter.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+                let mut children: Vec<_> = iter
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.is_dir())
+                    .collect();
                 children.sort();
                 for path in children {
                     if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
@@ -882,7 +894,11 @@ pub fn discover_root_devices() -> Vec<BrowserEntry> {
         if let Some(user) = std::env::var_os("USER").and_then(|u| u.into_string().ok()) {
             let run_media_user = PathBuf::from("/run/media").join(user);
             if let Ok(iter) = fs::read_dir(&run_media_user) {
-                let mut children: Vec<_> = iter.flatten().map(|e| e.path()).filter(|p| p.is_dir()).collect();
+                let mut children: Vec<_> = iter
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.is_dir())
+                    .collect();
                 children.sort();
                 for path in children {
                     if let Some(name) = path.file_name().and_then(|n| n.to_str()) {
@@ -915,7 +931,10 @@ mod tests {
 
         let mut browser = LocalFileBrowserState::from_dir(root.to_path_buf());
         let names: Vec<_> = browser.entries.iter().map(|e| e.name.as_str()).collect();
-        assert_eq!(names, vec!["alpha_folder", "session_01.mp3", "visual_loop.mp4"]);
+        assert_eq!(
+            names,
+            vec!["alpha_folder", "session_01.mp3", "visual_loop.mp4"]
+        );
         assert_eq!(browser.entries[0].kind, BrowserEntryKind::Directory);
         assert_eq!(browser.entries[1].kind, BrowserEntryKind::MediaFile);
 
@@ -960,7 +979,10 @@ mod tests {
         });
         assert!(audio_msg.contains("session.mp3"));
         assert_eq!(browser.selected_file, Some(PathBuf::from("session.mp3")));
-        assert_eq!(browser.selected_audio_bytes.as_deref(), Some(&[1, 2, 3, 4][..]));
+        assert_eq!(
+            browser.selected_audio_bytes.as_deref(),
+            Some(&[1, 2, 3, 4][..])
+        );
         assert!(browser.recent_files.is_empty());
 
         browser.apply_picked_file(PickedLocalFile::SidecarText {
@@ -971,14 +993,20 @@ mod tests {
             name: "session.comply.toml".to_string(),
             contents: "title = \"Test\"\n".to_string(),
         });
-        assert_eq!(browser.sidecar_summary(), "session.comply.toml + session.srt");
+        assert_eq!(
+            browser.sidecar_summary(),
+            "session.comply.toml + session.srt"
+        );
 
         // Replacing same kind updates rather than duplicating.
         browser.apply_picked_file(PickedLocalFile::SidecarText {
             name: "override.srt".to_string(),
             contents: "1\n00:00:01,000 --> 00:00:03,000\nReplaced\n".to_string(),
         });
-        assert_eq!(browser.sidecar_summary(), "session.comply.toml + override.srt");
+        assert_eq!(
+            browser.sidecar_summary(),
+            "session.comply.toml + override.srt"
+        );
 
         let unsupported_msg = browser.apply_picked_file(PickedLocalFile::Unsupported {
             name: "readme.txt".to_string(),
@@ -997,7 +1025,10 @@ mod tests {
     fn navigating_up_from_root_opens_drives_view_and_can_enter_drive() {
         let cwd = std::env::current_dir().expect("cwd");
         let mut root = cwd.clone();
-        while let Some(parent) = root.parent().filter(|p| !p.as_os_str().is_empty() && *p != root) {
+        while let Some(parent) = root
+            .parent()
+            .filter(|p| !p.as_os_str().is_empty() && *p != root)
+        {
             root = parent.to_path_buf();
         }
 

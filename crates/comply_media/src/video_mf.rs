@@ -12,19 +12,18 @@ use ringbuf::traits::{Observer, Producer, Split};
 use tracing::{info, warn};
 use windows::Win32::Foundation::{RPC_E_CHANGED_MODE, S_FALSE, S_OK};
 use windows::Win32::Media::MediaFoundation::{
-    IMFAttributes, IMF2DBuffer, IMFMediaBuffer, IMFMediaType, IMFSample, IMFSourceReader,
+    IMF2DBuffer, IMFAttributes, IMFMediaBuffer, IMFMediaType, IMFSample, IMFSourceReader,
     MF_MT_AUDIO_NUM_CHANNELS, MF_MT_AUDIO_SAMPLES_PER_SECOND, MF_MT_DEFAULT_STRIDE,
-    MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE, MF_MT_SUBTYPE, MF_MT_VIDEO_NOMINAL_RANGE,
-    MF_PD_DURATION, MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS,
-    MF_SOURCE_READER_ALL_STREAMS, MF_SOURCE_READER_ANY_STREAM,
-    MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING, MF_SOURCE_READER_FIRST_AUDIO_STREAM,
-    MF_SOURCE_READER_FIRST_VIDEO_STREAM, MF_SOURCE_READER_MEDIASOURCE,
-    MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED, MF_SOURCE_READERF_ENDOFSTREAM,
-    MF_SOURCE_READERF_ERROR, MF_SOURCE_READERF_STREAMTICK, MF_VERSION, MFAudioFormat_Float,
-    MFAudioFormat_PCM, MFCreateAttributes, MFCreateMediaType, MFCreateSourceReaderFromURL,
-    MFMediaType_Audio, MFMediaType_Video, MFNominalRange_0_255, MFNominalRange_16_235,
-    MFNominalRange_Normal, MFNominalRange_Wide, MFShutdown, MFStartup, MFSTARTUP_NOSOCKET,
-    MFVideoFormat_NV12,
+    MF_MT_FRAME_SIZE, MF_MT_MAJOR_TYPE, MF_MT_SUBTYPE, MF_MT_VIDEO_NOMINAL_RANGE, MF_PD_DURATION,
+    MF_READWRITE_ENABLE_HARDWARE_TRANSFORMS, MF_SOURCE_READER_ALL_STREAMS,
+    MF_SOURCE_READER_ANY_STREAM, MF_SOURCE_READER_ENABLE_VIDEO_PROCESSING,
+    MF_SOURCE_READER_FIRST_AUDIO_STREAM, MF_SOURCE_READER_FIRST_VIDEO_STREAM,
+    MF_SOURCE_READER_MEDIASOURCE, MF_SOURCE_READERF_CURRENTMEDIATYPECHANGED,
+    MF_SOURCE_READERF_ENDOFSTREAM, MF_SOURCE_READERF_ERROR, MF_SOURCE_READERF_STREAMTICK,
+    MF_VERSION, MFAudioFormat_Float, MFAudioFormat_PCM, MFCreateAttributes, MFCreateMediaType,
+    MFCreateSourceReaderFromURL, MFMediaType_Audio, MFMediaType_Video, MFNominalRange_0_255,
+    MFNominalRange_16_235, MFNominalRange_Normal, MFNominalRange_Wide, MFSTARTUP_NOSOCKET,
+    MFShutdown, MFStartup, MFVideoFormat_NV12,
 };
 use windows::Win32::System::Com::StructuredStorage::{
     PROPVARIANT, PROPVARIANT_0_0, PROPVARIANT_0_0_0, PropVariantClear,
@@ -318,7 +317,9 @@ fn find_first_concrete_streams(reader: &IMFSourceReader) -> (Option<u32>, Option
     (video_idx, audio_idx)
 }
 
-fn read_video_format_details(mt: &IMFMediaType) -> Result<(u32, u32, i32, VideoColorRange), String> {
+fn read_video_format_details(
+    mt: &IMFMediaType,
+) -> Result<(u32, u32, i32, VideoColorRange), String> {
     let packed_size = unsafe { mt.GetUINT64(&MF_MT_FRAME_SIZE) }
         .map_err(|err| format!("Failed to read MF_MT_FRAME_SIZE: {err}"))?;
     let raw_w = (packed_size >> 32) as u32;
@@ -332,7 +333,9 @@ fn read_video_format_details(mt: &IMFMediaType) -> Result<(u32, u32, i32, VideoC
     };
 
     let color_range = match unsafe { mt.GetUINT32(&MF_MT_VIDEO_NOMINAL_RANGE) } {
-        Ok(val) if val == MFNominalRange_0_255.0 as u32 || val == MFNominalRange_Normal.0 as u32 => {
+        Ok(val)
+            if val == MFNominalRange_0_255.0 as u32 || val == MFNominalRange_Normal.0 as u32 =>
+        {
             VideoColorRange::FullBt709
         }
         Ok(val) if val == MFNominalRange_16_235.0 as u32 || val == MFNominalRange_Wide.0 as u32 => {
@@ -352,10 +355,16 @@ fn read_audio_format_details(mt: &IMFMediaType) -> Result<(u32, usize, bool), St
     } else if subtype == MFAudioFormat_PCM {
         false
     } else {
-        return Err(format!("Unsupported negotiated MF audio subtype: {subtype:?}"));
+        return Err(format!(
+            "Unsupported negotiated MF audio subtype: {subtype:?}"
+        ));
     };
-    let sample_rate = unsafe { mt.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND) }.unwrap_or(INTERNAL_SAMPLE_RATE).max(1);
-    let channels = unsafe { mt.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS) }.unwrap_or(2).max(1) as usize;
+    let sample_rate = unsafe { mt.GetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND) }
+        .unwrap_or(INTERNAL_SAMPLE_RATE)
+        .max(1);
+    let channels = unsafe { mt.GetUINT32(&MF_MT_AUDIO_NUM_CHANNELS) }
+        .unwrap_or(2)
+        .max(1) as usize;
     Ok((sample_rate, channels, is_float))
 }
 
@@ -564,9 +573,8 @@ impl MfVideoSession {
         })?;
 
         let (resolved_video, resolved_audio) = find_first_concrete_streams(&reader);
-        let video_stream_idx = resolved_video.ok_or_else(|| {
-            format!("No decodable video stream in '{}'", path.display())
-        })?;
+        let video_stream_idx = resolved_video
+            .ok_or_else(|| format!("No decodable video stream in '{}'", path.display()))?;
 
         // Deselect all streams first, then selectively enable first concrete video (+ optional audio).
         unsafe {
@@ -575,7 +583,9 @@ impl MfVideoSession {
                 .map_err(|err| format!("Failed to deselect MF streams: {err}"))?;
             reader
                 .SetStreamSelection(video_stream_idx, true)
-                .map_err(|err| format!("No decodable video stream in '{}': {err}", path.display()))?;
+                .map_err(|err| {
+                    format!("No decodable video stream in '{}': {err}", path.display())
+                })?;
         }
 
         let nv12_mt = unsafe { MFCreateMediaType() }
@@ -767,13 +777,13 @@ impl MfVideoSession {
             let max_frames = self
                 .duration_secs
                 .map(|d| (d * INTERNAL_SAMPLE_RATE as f64) as u64);
-            let allow_more = max_frames.is_none_or(|limit| self.silent_frames_pushed < limit)
-                || !self.video_eof;
+            let allow_more =
+                max_frames.is_none_or(|limit| self.silent_frames_pushed < limit) || !self.video_eof;
             if allow_more && self.pcm_producer.vacant_len() >= silence.len() {
                 let pushed = self.pcm_producer.push_slice(&silence);
-                self.silent_frames_pushed =
-                    self.silent_frames_pushed
-                        .saturating_add((pushed / INTERNAL_CHANNELS) as u64);
+                self.silent_frames_pushed = self
+                    .silent_frames_pushed
+                    .saturating_add((pushed / INTERNAL_CHANNELS) as u64);
             }
         }
 
@@ -789,7 +799,10 @@ impl MfVideoSession {
 
         // 5. Backpressure: wait briefly if queues are full so RAM stays bounded while commands
         //    (`Stop`/`Seek`/`Shutdown`) remain responsive within ~2 ms.
-        let pending_audio_rem = self.pending_audio.len().saturating_sub(self.pending_audio_offset);
+        let pending_audio_rem = self
+            .pending_audio
+            .len()
+            .saturating_sub(self.pending_audio_offset);
         if (self.pending_video.len() >= MAX_PENDING_VIDEO_FRAMES || self.video_eof)
             && (pending_audio_rem > 4096
                 || self.audio_stream_idx.is_none()
@@ -1031,11 +1044,10 @@ mod tests {
     fn generate_test_mp4_via_mf(path: &Path) -> Result<(), String> {
         use std::f32::consts::TAU;
         use windows::Win32::Media::MediaFoundation::{
-            MFCreateMemoryBuffer, MFCreateSample, MFCreateSinkWriterFromURL,
-            MF_MT_AVG_BITRATE, MF_MT_AUDIO_AVG_BYTES_PER_SECOND, MF_MT_AUDIO_BITS_PER_SAMPLE,
-            MF_MT_AUDIO_BLOCK_ALIGNMENT, MF_MT_FRAME_RATE, MF_MT_INTERLACE_MODE,
-            MF_MT_PIXEL_ASPECT_RATIO, MFAudioFormat_AAC, MFVideoFormat_H264,
-            MFVideoInterlace_Progressive,
+            MF_MT_AUDIO_AVG_BYTES_PER_SECOND, MF_MT_AUDIO_BITS_PER_SAMPLE,
+            MF_MT_AUDIO_BLOCK_ALIGNMENT, MF_MT_AVG_BITRATE, MF_MT_FRAME_RATE, MF_MT_INTERLACE_MODE,
+            MF_MT_PIXEL_ASPECT_RATIO, MFAudioFormat_AAC, MFCreateMemoryBuffer, MFCreateSample,
+            MFCreateSinkWriterFromURL, MFVideoFormat_H264, MFVideoInterlace_Progressive,
         };
 
         let _runtime = MfRuntimeGuard::init()?;
@@ -1050,49 +1062,107 @@ mod tests {
         // Output video stream: H.264
         let out_vmt = unsafe { MFCreateMediaType() }.map_err(|e| format!("{e}"))?;
         unsafe {
-            out_vmt.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video).map_err(|e| format!("{e}"))?;
-            out_vmt.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_H264).map_err(|e| format!("{e}"))?;
-            out_vmt.SetUINT32(&MF_MT_AVG_BITRATE, 250_000).map_err(|e| format!("{e}"))?;
-            out_vmt.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32).map_err(|e| format!("{e}"))?;
-            out_vmt.SetUINT64(&MF_MT_FRAME_SIZE, ((W as u64) << 32) | (H as u64)).map_err(|e| format!("{e}"))?;
-            out_vmt.SetUINT64(&MF_MT_FRAME_RATE, ((FPS as u64) << 32) | 1u64).map_err(|e| format!("{e}"))?;
-            out_vmt.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, (1u64 << 32) | 1u64).map_err(|e| format!("{e}"))?;
+            out_vmt
+                .SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)
+                .map_err(|e| format!("{e}"))?;
+            out_vmt
+                .SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_H264)
+                .map_err(|e| format!("{e}"))?;
+            out_vmt
+                .SetUINT32(&MF_MT_AVG_BITRATE, 250_000)
+                .map_err(|e| format!("{e}"))?;
+            out_vmt
+                .SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)
+                .map_err(|e| format!("{e}"))?;
+            out_vmt
+                .SetUINT64(&MF_MT_FRAME_SIZE, ((W as u64) << 32) | (H as u64))
+                .map_err(|e| format!("{e}"))?;
+            out_vmt
+                .SetUINT64(&MF_MT_FRAME_RATE, ((FPS as u64) << 32) | 1u64)
+                .map_err(|e| format!("{e}"))?;
+            out_vmt
+                .SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, (1u64 << 32) | 1u64)
+                .map_err(|e| format!("{e}"))?;
         }
-        let video_stream = unsafe { writer.AddStream(&out_vmt) }.map_err(|e| format!("AddStream(video): {e}"))?;
+        let video_stream =
+            unsafe { writer.AddStream(&out_vmt) }.map_err(|e| format!("AddStream(video): {e}"))?;
 
         let in_vmt = unsafe { MFCreateMediaType() }.map_err(|e| format!("{e}"))?;
         unsafe {
-            in_vmt.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video).map_err(|e| format!("{e}"))?;
-            in_vmt.SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_NV12).map_err(|e| format!("{e}"))?;
-            in_vmt.SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32).map_err(|e| format!("{e}"))?;
-            in_vmt.SetUINT64(&MF_MT_FRAME_SIZE, ((W as u64) << 32) | (H as u64)).map_err(|e| format!("{e}"))?;
-            in_vmt.SetUINT64(&MF_MT_FRAME_RATE, ((FPS as u64) << 32) | 1u64).map_err(|e| format!("{e}"))?;
-            in_vmt.SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, (1u64 << 32) | 1u64).map_err(|e| format!("{e}"))?;
-            writer.SetInputMediaType(video_stream, &in_vmt, None).map_err(|e| format!("SetInputMediaType(video): {e}"))?;
+            in_vmt
+                .SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Video)
+                .map_err(|e| format!("{e}"))?;
+            in_vmt
+                .SetGUID(&MF_MT_SUBTYPE, &MFVideoFormat_NV12)
+                .map_err(|e| format!("{e}"))?;
+            in_vmt
+                .SetUINT32(&MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive.0 as u32)
+                .map_err(|e| format!("{e}"))?;
+            in_vmt
+                .SetUINT64(&MF_MT_FRAME_SIZE, ((W as u64) << 32) | (H as u64))
+                .map_err(|e| format!("{e}"))?;
+            in_vmt
+                .SetUINT64(&MF_MT_FRAME_RATE, ((FPS as u64) << 32) | 1u64)
+                .map_err(|e| format!("{e}"))?;
+            in_vmt
+                .SetUINT64(&MF_MT_PIXEL_ASPECT_RATIO, (1u64 << 32) | 1u64)
+                .map_err(|e| format!("{e}"))?;
+            writer
+                .SetInputMediaType(video_stream, &in_vmt, None)
+                .map_err(|e| format!("SetInputMediaType(video): {e}"))?;
         }
 
         // Output audio stream: AAC 48 kHz stereo
         let out_amt = unsafe { MFCreateMediaType() }.map_err(|e| format!("{e}"))?;
         unsafe {
-            out_amt.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio).map_err(|e| format!("{e}"))?;
-            out_amt.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_AAC).map_err(|e| format!("{e}"))?;
-            out_amt.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, 48_000).map_err(|e| format!("{e}"))?;
-            out_amt.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 2).map_err(|e| format!("{e}"))?;
-            out_amt.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16).map_err(|e| format!("{e}"))?;
-            out_amt.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 16_000).map_err(|e| format!("{e}"))?;
+            out_amt
+                .SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)
+                .map_err(|e| format!("{e}"))?;
+            out_amt
+                .SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_AAC)
+                .map_err(|e| format!("{e}"))?;
+            out_amt
+                .SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, 48_000)
+                .map_err(|e| format!("{e}"))?;
+            out_amt
+                .SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 2)
+                .map_err(|e| format!("{e}"))?;
+            out_amt
+                .SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16)
+                .map_err(|e| format!("{e}"))?;
+            out_amt
+                .SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 16_000)
+                .map_err(|e| format!("{e}"))?;
         }
-        let audio_stream = unsafe { writer.AddStream(&out_amt) }.map_err(|e| format!("AddStream(audio): {e}"))?;
+        let audio_stream =
+            unsafe { writer.AddStream(&out_amt) }.map_err(|e| format!("AddStream(audio): {e}"))?;
 
         let in_amt = unsafe { MFCreateMediaType() }.map_err(|e| format!("{e}"))?;
         unsafe {
-            in_amt.SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio).map_err(|e| format!("{e}"))?;
-            in_amt.SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM).map_err(|e| format!("{e}"))?;
-            in_amt.SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, 48_000).map_err(|e| format!("{e}"))?;
-            in_amt.SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 2).map_err(|e| format!("{e}"))?;
-            in_amt.SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16).map_err(|e| format!("{e}"))?;
-            in_amt.SetUINT32(&MF_MT_AUDIO_BLOCK_ALIGNMENT, 4).map_err(|e| format!("{e}"))?;
-            in_amt.SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 48_000 * 4).map_err(|e| format!("{e}"))?;
-            writer.SetInputMediaType(audio_stream, &in_amt, None).map_err(|e| format!("SetInputMediaType(audio): {e}"))?;
+            in_amt
+                .SetGUID(&MF_MT_MAJOR_TYPE, &MFMediaType_Audio)
+                .map_err(|e| format!("{e}"))?;
+            in_amt
+                .SetGUID(&MF_MT_SUBTYPE, &MFAudioFormat_PCM)
+                .map_err(|e| format!("{e}"))?;
+            in_amt
+                .SetUINT32(&MF_MT_AUDIO_SAMPLES_PER_SECOND, 48_000)
+                .map_err(|e| format!("{e}"))?;
+            in_amt
+                .SetUINT32(&MF_MT_AUDIO_NUM_CHANNELS, 2)
+                .map_err(|e| format!("{e}"))?;
+            in_amt
+                .SetUINT32(&MF_MT_AUDIO_BITS_PER_SAMPLE, 16)
+                .map_err(|e| format!("{e}"))?;
+            in_amt
+                .SetUINT32(&MF_MT_AUDIO_BLOCK_ALIGNMENT, 4)
+                .map_err(|e| format!("{e}"))?;
+            in_amt
+                .SetUINT32(&MF_MT_AUDIO_AVG_BYTES_PER_SECOND, 48_000 * 4)
+                .map_err(|e| format!("{e}"))?;
+            writer
+                .SetInputMediaType(audio_stream, &in_amt, None)
+                .map_err(|e| format!("SetInputMediaType(audio): {e}"))?;
         }
 
         unsafe { writer.BeginWriting() }.map_err(|e| format!("BeginWriting: {e}"))?;
@@ -1102,7 +1172,8 @@ mod tests {
         let nv12_size = (W * H * 3 / 2) as usize;
         for f in 0..30i64 {
             let sample = unsafe { MFCreateSample() }.map_err(|e| format!("{e}"))?;
-            let buf = unsafe { MFCreateMemoryBuffer(nv12_size as u32) }.map_err(|e| format!("{e}"))?;
+            let buf =
+                unsafe { MFCreateMemoryBuffer(nv12_size as u32) }.map_err(|e| format!("{e}"))?;
             {
                 let mut ptr: *mut u8 = std::ptr::null_mut();
                 unsafe { buf.Lock(&mut ptr, None, None) }.map_err(|e| format!("{e}"))?;
@@ -1116,9 +1187,15 @@ mod tests {
             }
             unsafe {
                 sample.AddBuffer(&buf).map_err(|e| format!("{e}"))?;
-                sample.SetSampleTime(f * frame_dur_100ns).map_err(|e| format!("{e}"))?;
-                sample.SetSampleDuration(frame_dur_100ns).map_err(|e| format!("{e}"))?;
-                writer.WriteSample(video_stream, &sample).map_err(|e| format!("WriteSample(video): {e}"))?;
+                sample
+                    .SetSampleTime(f * frame_dur_100ns)
+                    .map_err(|e| format!("{e}"))?;
+                sample
+                    .SetSampleDuration(frame_dur_100ns)
+                    .map_err(|e| format!("{e}"))?;
+                writer
+                    .WriteSample(video_stream, &sample)
+                    .map_err(|e| format!("WriteSample(video): {e}"))?;
             }
         }
 
@@ -1129,7 +1206,8 @@ mod tests {
             let chunk_frames = (total_audio_frames - frame_cursor).min(1024);
             let byte_len = chunk_frames * 4;
             let sample = unsafe { MFCreateSample() }.map_err(|e| format!("{e}"))?;
-            let buf = unsafe { MFCreateMemoryBuffer(byte_len as u32) }.map_err(|e| format!("{e}"))?;
+            let buf =
+                unsafe { MFCreateMemoryBuffer(byte_len as u32) }.map_err(|e| format!("{e}"))?;
             {
                 let mut ptr: *mut u8 = std::ptr::null_mut();
                 unsafe { buf.Lock(&mut ptr, None, None) }.map_err(|e| format!("{e}"))?;
@@ -1149,8 +1227,12 @@ mod tests {
             unsafe {
                 sample.AddBuffer(&buf).map_err(|e| format!("{e}"))?;
                 sample.SetSampleTime(ts_100ns).map_err(|e| format!("{e}"))?;
-                sample.SetSampleDuration(dur_100ns).map_err(|e| format!("{e}"))?;
-                writer.WriteSample(audio_stream, &sample).map_err(|e| format!("WriteSample(audio): {e}"))?;
+                sample
+                    .SetSampleDuration(dur_100ns)
+                    .map_err(|e| format!("{e}"))?;
+                writer
+                    .WriteSample(audio_stream, &sample)
+                    .map_err(|e| format!("WriteSample(audio): {e}"))?;
             }
             frame_cursor += chunk_frames;
         }
@@ -1163,8 +1245,12 @@ mod tests {
     fn windows_mf_decodes_mp4_nv12_audio_seeks_reaches_eof_and_releases_file_lock() {
         use crate::audio_output::AudioOutputProcessor;
         use crate::clock::PlaybackState;
-        use crate::video_decoder::{VideoBackendPreference, VideoDecoderCommand, VideoDecoderWorker};
-        use crate::video_frame::{AV_SYNC_TOLERANCE_SECS, VIDEO_FRAME_QUEUE_CAPACITY, VideoSyncPop};
+        use crate::video_decoder::{
+            VideoBackendPreference, VideoDecoderCommand, VideoDecoderWorker,
+        };
+        use crate::video_frame::{
+            AV_SYNC_TOLERANCE_SECS, VIDEO_FRAME_QUEUE_CAPACITY, VideoSyncPop,
+        };
 
         let dir = tempfile::tempdir().expect("tempdir");
         let mp4_path = dir.path().join("mf_synthetic_test.mp4");
@@ -1333,7 +1419,9 @@ mod tests {
     #[test]
     fn windows_mf_invalid_file_reports_clear_error_without_panicking() {
         use crate::clock::PlaybackState;
-        use crate::video_decoder::{VideoBackendPreference, VideoDecoderCommand, VideoDecoderWorker};
+        use crate::video_decoder::{
+            VideoBackendPreference, VideoDecoderCommand, VideoDecoderWorker,
+        };
         use crate::video_frame::VIDEO_FRAME_QUEUE_CAPACITY;
 
         let dir = tempfile::tempdir().expect("tempdir");

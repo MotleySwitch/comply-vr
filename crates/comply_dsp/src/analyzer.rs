@@ -174,8 +174,8 @@ impl AudioSpectrumAnalyzer {
 
         let rms_l = (sum_l_sq / FFT_SIZE as f64).sqrt() as f32;
         let rms_r = (sum_r_sq / FFT_SIZE as f64).sqrt() as f32;
-        let rms_total = (((sum_l_sq + sum_r_sq) / (2.0 * FFT_SIZE as f64)).sqrt() as f32)
-            .clamp(0.0, 1.0);
+        let rms_total =
+            (((sum_l_sq + sum_r_sq) / (2.0 * FFT_SIZE as f64)).sqrt() as f32).clamp(0.0, 1.0);
 
         let pan_denom = rms_l + rms_r;
         let stereo_pan = if pan_denom > 1e-4 {
@@ -192,9 +192,11 @@ impl AudioSpectrumAnalyzer {
         };
 
         // 2. Run 1024-point real-to-complex FFT.
-        let _ = self
-            .fft
-            .process_with_scratch(&mut self.fft_input, &mut self.fft_spectrum, &mut self.fft_scratch);
+        let _ = self.fft.process_with_scratch(
+            &mut self.fft_input,
+            &mut self.fft_spectrum,
+            &mut self.fft_scratch,
+        );
 
         // 3. Accumulate band power across specified frequency ranges (using norm_sqr to skip 512 sqrts).
         let bin_hz = self.bin_hz;
@@ -259,9 +261,9 @@ impl AudioSpectrumAnalyzer {
         }
 
         // 5. Rolling 30-second energy envelope.
-        self.long_term_energy =
-            (self.long_term_energy + (rms_total - self.long_term_energy) * self.env_alpha)
-                .clamp(0.0, 1.0);
+        self.long_term_energy = (self.long_term_energy
+            + (rms_total - self.long_term_energy) * self.env_alpha)
+            .clamp(0.0, 1.0);
 
         // 6. Downsample 1024-sample window evenly into 128-point stereo/mono waveform buffers.
         let stride = FFT_SIZE / WAVEFORM_POINTS;
@@ -393,7 +395,11 @@ mod tests {
         let mut last = AudioTelemetry::default();
         analyzer.push_interleaved_stereo_batch(&pcm, |t| last = t);
 
-        assert!(last.highs > 0.45, "expected strong 8 kHz highs, got {}", last.highs);
+        assert!(
+            last.highs > 0.45,
+            "expected strong 8 kHz highs, got {}",
+            last.highs
+        );
         assert!(last.sub_bass < 0.05);
         assert!(last.vocal_energy < 0.05);
         assert!(last.waveform_samples.iter().any(|&v| v.abs() > 0.2));

@@ -9,8 +9,8 @@ use comply_media::{MantraTextStyle, VideoProjectionMode, VideoStereoLayout};
 use comply_safety::{
     CognitiveOverloadMode, ConditioningMode, EndBehavior, ForcedFocusLockMode, FractionationMode,
     GazePunishmentIntifaceMode, GazePunishmentMode, IntifaceDriveMode, MindDrainMode,
-    NodComplianceMode, PhotosensitivityTier, PostureMode, StereoDesktopMode,
-    UnreliableRealityMode, VrMirrorFraming, VrMirrorMode,
+    NodComplianceMode, PhotosensitivityTier, PostureMode, StereoDesktopMode, UnreliableRealityMode,
+    VrMirrorFraming, VrMirrorMode,
 };
 
 /// CLI selector for conditioning agency mode (`passive` or `active`).
@@ -433,19 +433,40 @@ impl From<CliBinauralPreset> for BinauralBeatPreset {
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub enum CliMantraBank {
     Off,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "deep_focus", alias = "deep-focus"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "deep_focus", alias = "deep-focus")
+    )]
     DeepFocus,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "calm_surrender", alias = "calm-surrender"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "calm_surrender", alias = "calm-surrender")
+    )]
     CalmSurrender,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "sleep_drift", alias = "sleep-drift"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "sleep_drift", alias = "sleep-drift")
+    )]
     SleepDrift,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "pink_drift", alias = "pink-drift"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "pink_drift", alias = "pink-drift")
+    )]
     PinkDrift,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "drone_protocol", alias = "drone-protocol"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "drone_protocol", alias = "drone-protocol")
+    )]
     DroneProtocol,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "good_pet", alias = "good-pet"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "good_pet", alias = "good-pet")
+    )]
     GoodPet,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "spa_melt", alias = "spa-melt"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "spa_melt", alias = "spa-melt")
+    )]
     SpaMelt,
 }
 
@@ -487,13 +508,25 @@ impl From<CliMantraStyle> for MantraTextStyle {
 #[cfg_attr(not(target_arch = "wasm32"), derive(ValueEnum))]
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Hash)]
 pub enum CliIntifaceDrive {
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "audio_breath", alias = "audio-breath"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "audio_breath", alias = "audio-breath")
+    )]
     AudioBreath,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "sub_bass", alias = "sub-bass"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "sub_bass", alias = "sub-bass")
+    )]
     SubBass,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "breathing_wave", alias = "breathing-wave"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "breathing_wave", alias = "breathing-wave")
+    )]
     BreathingWave,
-    #[cfg_attr(not(target_arch = "wasm32"), value(name = "sidecar_only", alias = "sidecar-only"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        value(name = "sidecar_only", alias = "sidecar-only")
+    )]
     SidecarOnly,
 }
 
@@ -549,19 +582,35 @@ pub struct LaunchConfig {
     pub ipd_mm: Option<f32>,
 
     /// Elastic wrist-restraint full-stretch distance in meters (0.15..=0.60, default 0.35).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "restraint-stretch-m", value_name = "METERS"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "restraint-stretch-m", value_name = "METERS")
+    )]
     pub restraint_stretch_m: Option<f32>,
 
     /// Symmetric chair armrest half-width in meters from centerline (0.28..=0.72, default 0.44).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "armrest-half-width", value_name = "METERS"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "armrest-half-width", value_name = "METERS")
+    )]
     pub armrest_half_width: Option<f32>,
 
     /// Chair armrest top cushion height in meters above calibrated floor (0.45..=1.10, default 0.745).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "armrest-height", value_name = "METERS"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "armrest-height", value_name = "METERS")
+    )]
     pub armrest_height: Option<f32>,
 
     /// Chair armrest tether anchor forward Z in meters (-0.65..=-0.10, default -0.34).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "armrest-depth", value_name = "METERS", allow_hyphen_values = true))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(
+            long = "armrest-depth",
+            value_name = "METERS",
+            allow_hyphen_values = true
+        )
+    )]
     pub armrest_depth: Option<f32>,
 
     /// Swap Left and Right stereo eyes in the SBS/TB desktop compositor.
@@ -573,7 +622,10 @@ pub struct LaunchConfig {
     pub media: Option<PathBuf>,
 
     /// Launch ready for media-free Open-Ended Mode (`FEAT-46`), clearing any preloaded/remembered media file.
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "no-media", default_value_t = false))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "no-media", default_value_t = false)
+    )]
     pub no_media: bool,
 
     /// Optional environment preset override (e.g. clinical_chamber, retro_crt_lab, monolith_void, dollhouse_salon, drone_hive, medical_suite, padded_cell, kennel_cage, massage_parlor).
@@ -581,11 +633,17 @@ pub struct LaunchConfig {
     pub environment: Option<String>,
 
     /// Optional audio-only visualizer variant override (e.g. classic_spiral, pinwheel, pendulum, lotus, abyssal_drift, crt).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "visualizer", value_name = "NAME"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "visualizer", value_name = "NAME")
+    )]
     pub visualizer: Option<String>,
 
     /// Optional visualizer color palette override (e.g. clinical_cyan, deep_indigo, warm_amber, soft_emerald, bubblegum_glow, cyber_hive, surgical_mint, warm_collar_amber, warm_lotus_amber).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "palette", value_name = "NAME"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "palette", value_name = "NAME")
+    )]
     pub palette: Option<String>,
 
     /// Optional conditioning mode override (`passive` or `active`).
@@ -625,7 +683,10 @@ pub struct LaunchConfig {
     pub nod_prompts: Option<CliNodComplianceMode>,
 
     /// Opt-in Dual-Stream Cognitive Overload ("Split-Mind"; off, subtle, intense; default off).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "cognitive-overload", value_enum))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "cognitive-overload", value_enum)
+    )]
     pub cognitive_overload: Option<CliCognitiveOverloadMode>,
 
     /// Opt-in Gaze Enforcement / Look-Away Punishment mode (off, mild, strict; default off).
@@ -633,11 +694,17 @@ pub struct LaunchConfig {
     pub gaze_punishment: Option<CliGazePunishmentMode>,
 
     /// Pause primary media playback when looking away > 1.5s (independent toggle; default false).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "pause-on-look-away", default_value_t = false))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "pause-on-look-away", default_value_t = false)
+    )]
     pub pause_on_look_away: bool,
 
     /// Intiface look-away mode when gaze enforcement is active (`denial` or `pulse`; default `denial`).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "gaze-punishment-intiface", value_enum))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "gaze-punishment-intiface", value_enum)
+    )]
     pub gaze_punishment_intiface: Option<CliGazePunishmentIntifaceMode>,
 
     /// Enable Intiface Central local external haptics (Buttplug v3 WebSocket) on startup.
@@ -645,7 +712,10 @@ pub struct LaunchConfig {
     pub intiface: bool,
 
     /// Custom Intiface Central WebSocket endpoint (default ws://127.0.0.1:12345).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "intiface-url", value_name = "WS_URL"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "intiface-url", value_name = "WS_URL")
+    )]
     pub intiface_url: Option<String>,
 
     /// Preferred local video decoder backend (`auto`, `mf`, `ffmpeg`, `ffmpeg-cli`; default `auto`, FEAT-51).
@@ -657,15 +727,28 @@ pub struct LaunchConfig {
     pub vr_mirror: Option<CliVrMirrorMode>,
 
     /// Shorthand for `--vr-mirror off` (disables OpenXR VR desktop window mirror, FEAT-57).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "no-vr-mirror", default_value_t = false))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "no-vr-mirror", default_value_t = false)
+    )]
     pub no_vr_mirror: bool,
 
     /// OpenXR VR desktop mirror framing (`fill` 16:9 center-crop or `fit` full eye FOV; default `fill`, FEAT-57).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "vr-mirror-framing", value_enum))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "vr-mirror-framing", value_enum)
+    )]
     pub vr_mirror_framing: Option<CliVrMirrorFraming>,
 
     /// Automatically skip Reception check-in after boot calibration and launch into Lock-In (`FEAT-61`).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "skip-intake", visible_alias = "auto-start", default_value_t = false))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(
+            long = "skip-intake",
+            visible_alias = "auto-start",
+            default_value_t = false
+        )
+    )]
     pub skip_intake: bool,
 
     /// Photosensitivity safety tier (`strict`, `gentle`, `expanded`, `FEAT-61`).
@@ -673,19 +756,31 @@ pub struct LaunchConfig {
     pub safety_tier: Option<CliSafetyTier>,
 
     /// Explicit informed consent confirmation for Tier 3 Expanded Hypno when using `--skip-intake` (`FEAT-61`).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "confirm-tier3", default_value_t = false))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "confirm-tier3", default_value_t = false)
+    )]
     pub confirm_tier3: bool,
 
     /// Explicit informed consent confirmation for Painful look-away aversion when using `--skip-intake` (`FEAT-61`).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "confirm-painful", default_value_t = false))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "confirm-painful", default_value_t = false)
+    )]
     pub confirm_painful: bool,
 
     /// Procedural visualizer spiral flow direction (`inward` or `outward`, `FEAT-61`).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "spiral-direction", value_enum))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "spiral-direction", value_enum)
+    )]
     pub spiral_direction: Option<CliSpiralDirection>,
 
     /// Override screen/dome projection for attached video (`flat`, `curved`, `visor`, `vr180`, `vr360`, `FEAT-61`).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "video-projection", value_enum))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "video-projection", value_enum)
+    )]
     pub video_projection: Option<CliVideoProjection>,
 
     /// Override stereoscopic layout for attached video (`mono`, `sbs`, `tb`, `FEAT-61`).
@@ -705,7 +800,10 @@ pub struct LaunchConfig {
     pub binaural: Option<CliBinauralPreset>,
 
     /// Relative synthesized ambient bed gain (`0.0..=1.0`, `FEAT-61`).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "synth-gain", value_name = "GAIN"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "synth-gain", value_name = "GAIN")
+    )]
     pub synth_gain: Option<f32>,
 
     /// Fallback curated mantra bank preset (`FEAT-61`).
@@ -725,7 +823,10 @@ pub struct LaunchConfig {
     pub intiface_drive: Option<CliIntifaceDrive>,
 
     /// Intiface Central max intensity ceiling (`0.05..=1.0`, `FEAT-61`).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "intiface-cap", value_name = "CAP"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "intiface-cap", value_name = "CAP")
+    )]
     pub intiface_cap: Option<f32>,
 
     /// Elastic wrist-restraint pull controller haptics (`on` or `off`, `FEAT-61`).
@@ -733,7 +834,10 @@ pub struct LaunchConfig {
     pub elastic_haptics: Option<CliToggle>,
 
     /// Ephemeral RAM-only subject designation override for Mind-Drain / Drone Hive HUDs (`FEAT-61`).
-    #[cfg_attr(not(target_arch = "wasm32"), arg(long = "designation", value_name = "TEXT"))]
+    #[cfg_attr(
+        not(target_arch = "wasm32"),
+        arg(long = "designation", value_name = "TEXT")
+    )]
     pub designation: Option<String>,
 }
 
@@ -1210,14 +1314,20 @@ mod tests {
 
         let half = LaunchConfig::try_parse_from(["comply-vr", "--stereo-desktop", "half-sbs"])
             .expect("half-sbs parse");
-        assert_eq!(half.resolved_stereo_mode(), Some(StereoDesktopMode::HalfSbs));
+        assert_eq!(
+            half.resolved_stereo_mode(),
+            Some(StereoDesktopMode::HalfSbs)
+        );
         assert!(half.should_force_desktop());
 
         for (arg, expected) in [
             ("auto", comply_media::VideoBackendPreference::Auto),
             ("mf", comply_media::VideoBackendPreference::WindowsMf),
             ("ffmpeg", comply_media::VideoBackendPreference::Ffmpeg),
-            ("ffmpeg-cli", comply_media::VideoBackendPreference::FfmpegCli),
+            (
+                "ffmpeg-cli",
+                comply_media::VideoBackendPreference::FfmpegCli,
+            ),
         ] {
             let parsed = LaunchConfig::try_parse_from(["comply-vr", "--video-backend", arg])
                 .expect("video-backend parse");
@@ -1229,7 +1339,10 @@ mod tests {
         let painful_cli =
             LaunchConfig::try_parse_from(["comply-vr", "--gaze-punishment", "painful"])
                 .expect("painful CLI parse");
-        assert_eq!(painful_cli.gaze_punishment, Some(CliGazePunishmentMode::Painful));
+        assert_eq!(
+            painful_cli.gaze_punishment,
+            Some(CliGazePunishmentMode::Painful)
+        );
 
         let mirror_stereo = LaunchConfig::try_parse_from([
             "comply-vr",
@@ -1248,13 +1361,9 @@ mod tests {
             Some(VrMirrorFraming::FitFullEye)
         );
 
-        let no_mirror = LaunchConfig::try_parse_from([
-            "comply-vr",
-            "--vr-mirror",
-            "right",
-            "--no-vr-mirror",
-        ])
-        .expect("no-vr-mirror CLI parse");
+        let no_mirror =
+            LaunchConfig::try_parse_from(["comply-vr", "--vr-mirror", "right", "--no-vr-mirror"])
+                .expect("no-vr-mirror CLI parse");
         assert!(no_mirror.no_vr_mirror);
         assert_eq!(no_mirror.resolved_vr_mirror_mode(), Some(VrMirrorMode::Off));
     }
@@ -1342,7 +1451,10 @@ mod tests {
         let parsed = LaunchConfig::try_parse_from(argv).expect("exported CLI tokens must parse");
 
         assert!(parsed.skip_intake);
-        assert_eq!(parsed.resolved_stereo_mode(), Some(StereoDesktopMode::HalfSbs));
+        assert_eq!(
+            parsed.resolved_stereo_mode(),
+            Some(StereoDesktopMode::HalfSbs)
+        );
         assert!(parsed.swap_eyes);
         assert_eq!(parsed.ipd_mm, Some(65.5));
         assert_eq!(parsed.restraint_stretch_m, Some(0.42));
@@ -1365,35 +1477,85 @@ mod tests {
         assert_eq!(parsed.visualizer.as_deref(), Some("breathing_mandala"));
         assert_eq!(parsed.palette.as_deref(), Some("cyber_hive"));
         assert!(!parsed.spiral_direction.expect("spiral dir").is_inward());
-        assert_eq!(parsed.mode.map(ConditioningMode::from), Some(ConditioningMode::PassiveSurrender));
-        assert_eq!(parsed.end_behavior.map(EndBehavior::from), Some(EndBehavior::SleepFade));
-        assert_eq!(parsed.posture.map(PostureMode::from), Some(PostureMode::Upright));
-        assert_eq!(parsed.reality_drift.map(UnreliableRealityMode::from), Some(UnreliableRealityMode::Playful));
-        assert_eq!(parsed.focus_lock.map(ForcedFocusLockMode::from), Some(ForcedFocusLockMode::Strict));
-        assert_eq!(parsed.mind_drain.map(MindDrainMode::from), Some(MindDrainMode::Intense));
-        assert_eq!(parsed.fractionation.map(FractionationMode::from), Some(FractionationMode::Intense));
-        assert_eq!(parsed.nod_prompts.map(NodComplianceMode::from), Some(NodComplianceMode::Gentle));
-        assert_eq!(parsed.cognitive_overload.map(CognitiveOverloadMode::from), Some(CognitiveOverloadMode::Intense));
-        assert_eq!(parsed.gaze_punishment.map(GazePunishmentMode::from), Some(GazePunishmentMode::Painful));
+        assert_eq!(
+            parsed.mode.map(ConditioningMode::from),
+            Some(ConditioningMode::PassiveSurrender)
+        );
+        assert_eq!(
+            parsed.end_behavior.map(EndBehavior::from),
+            Some(EndBehavior::SleepFade)
+        );
+        assert_eq!(
+            parsed.posture.map(PostureMode::from),
+            Some(PostureMode::Upright)
+        );
+        assert_eq!(
+            parsed.reality_drift.map(UnreliableRealityMode::from),
+            Some(UnreliableRealityMode::Playful)
+        );
+        assert_eq!(
+            parsed.focus_lock.map(ForcedFocusLockMode::from),
+            Some(ForcedFocusLockMode::Strict)
+        );
+        assert_eq!(
+            parsed.mind_drain.map(MindDrainMode::from),
+            Some(MindDrainMode::Intense)
+        );
+        assert_eq!(
+            parsed.fractionation.map(FractionationMode::from),
+            Some(FractionationMode::Intense)
+        );
+        assert_eq!(
+            parsed.nod_prompts.map(NodComplianceMode::from),
+            Some(NodComplianceMode::Gentle)
+        );
+        assert_eq!(
+            parsed.cognitive_overload.map(CognitiveOverloadMode::from),
+            Some(CognitiveOverloadMode::Intense)
+        );
+        assert_eq!(
+            parsed.gaze_punishment.map(GazePunishmentMode::from),
+            Some(GazePunishmentMode::Painful)
+        );
         assert!(parsed.pause_on_look_away);
         assert_eq!(
-            parsed.gaze_punishment_intiface.map(GazePunishmentIntifaceMode::from),
+            parsed
+                .gaze_punishment_intiface
+                .map(GazePunishmentIntifaceMode::from),
             Some(GazePunishmentIntifaceMode::AversivePulse)
         );
         assert!(!parsed.chamber_hum.expect("hum").as_bool());
-        assert_eq!(parsed.noise_bed.map(NoiseBedMode::from), Some(NoiseBedMode::Brown));
-        assert_eq!(parsed.binaural.map(BinauralBeatPreset::from), Some(BinauralBeatPreset::Theta5_5Hz));
+        assert_eq!(
+            parsed.noise_bed.map(NoiseBedMode::from),
+            Some(NoiseBedMode::Brown)
+        );
+        assert_eq!(
+            parsed.binaural.map(BinauralBeatPreset::from),
+            Some(BinauralBeatPreset::Theta5_5Hz)
+        );
         assert_eq!(parsed.synth_gain, Some(0.35));
-        assert_eq!(parsed.mantra_bank.map(MantraBankPreset::from), Some(MantraBankPreset::DroneProtocol));
-        assert_eq!(parsed.mantra_style.map(MantraTextStyle::from), Some(MantraTextStyle::RhythmicPulse));
+        assert_eq!(
+            parsed.mantra_bank.map(MantraBankPreset::from),
+            Some(MantraBankPreset::DroneProtocol)
+        );
+        assert_eq!(
+            parsed.mantra_style.map(MantraTextStyle::from),
+            Some(MantraTextStyle::RhythmicPulse)
+        );
         assert!(parsed.mic_breath.expect("mic").as_bool());
         assert!(parsed.intiface);
         assert_eq!(parsed.intiface_url.as_deref(), Some("ws://127.0.0.1:54321"));
-        assert_eq!(parsed.intiface_drive.map(IntifaceDriveMode::from), Some(IntifaceDriveMode::BreathingWave));
+        assert_eq!(
+            parsed.intiface_drive.map(IntifaceDriveMode::from),
+            Some(IntifaceDriveMode::BreathingWave)
+        );
         assert_eq!(parsed.intiface_cap, Some(0.65));
         assert!(!parsed.elastic_haptics.expect("elastic").as_bool());
         assert_eq!(parsed.designation.as_deref(), Some("DRONE 07"));
-        assert_eq!(parsed.safety_tier.map(PhotosensitivityTier::from), Some(PhotosensitivityTier::ExpandedHypno));
+        assert_eq!(
+            parsed.safety_tier.map(PhotosensitivityTier::from),
+            Some(PhotosensitivityTier::ExpandedHypno)
+        );
         assert!(parsed.confirm_tier3);
         assert!(parsed.confirm_painful);
 
